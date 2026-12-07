@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ebeae7">
+  <meta name="description" content="Вазы, цветы, композиции и картины для дома. Десктопное демо ELTON &amp; DECOR.">
+  <title>ELTON &amp; DECOR — декор для дома</title>
+  <link rel="icon" href="assets/logo-mark.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="checkout.css">
+  <script src="account-session.js" defer></script>
+  <script src="catalog-data.js" defer></script>
+  <script src="demo.js" defer></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="icon-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z M9 9V6a3 3 0 0 1 6 0v3"/></symbol>
+    <symbol id="icon-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></symbol>
+    <symbol id="icon-vase" viewBox="0 0 24 24"><path d="M9 3h6M9 3c1 3 1 5-2 8a6 6 0 0 0 0 9h10a6 6 0 0 0 0-9c-3-3-3-5-2-8"/></symbol>
+    <symbol id="icon-flower" viewBox="0 0 24 24"><circle cx="12" cy="9" r="2"/><path d="M10 7c-4-5 7-5 4 0 6-1 4 7 0 4 0 6-7 5-5 0-5 3-7-5 1-4ZM12 14v7m0-2c-2-3-4-3-6-3m6 4c2-3 4-3 6-3"/></symbol>
+    <symbol id="icon-arrangement" viewBox="0 0 24 24"><path d="M5 13h14l-2 8H7l-2-8Zm7 0V3m0 8C7 11 5 7 5 5c4 0 7 2 7 6Zm0 0c5 0 7-4 7-6-4 0-7 2-7 6Z"/></symbol>
+    <symbol id="icon-art" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m5 17 4-4 4 3 3-4 4 4"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-arrow-left" viewBox="0 0 24 24"><path d="M20 12H5m6-6-6 6 6 6"/></symbol>
+    <symbol id="icon-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="icon-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></symbol>
+    <symbol id="icon-vk" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M13 18c-5.8 0-9-3.8-9.3-10h2.8c.2 4.8 2.3 6.8 4 7.2V8h2.7v4.1c1.7-.2 3.4-2 4-4.1H20c-.4 2.6-2.4 4.4-3.9 5.2 1.5.7 3.8 2.3 4.7 4.8h-3c-.7-2-2.2-3.4-4.6-3.7V18Z"/></symbol>
+    <symbol id="icon-tiktok" viewBox="0 0 24 24"><path d="M14 3v12a4.5 4.5 0 1 1-4.5-4.5h.5M14 3c.4 3 2.3 5 5 5"/></symbol>
+    <symbol id="icon-youtube" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></symbol>
+    <symbol id="icon-instagram" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".75" fill="currentColor" stroke="none"/></symbol>
+  </svg>
+  <a class="skip-link" href="#catalog">Перейти к каталогу</a>
+  <div class="site" id="top">
+    <header class="hero">
+      <img class="hero-image" src="assets/hero.webp" alt="" width="1536" height="1024" fetchpriority="high">
+      <div class="topbar frame">
+        <a class="brand" href="#top" aria-label="ELTON &amp; DECOR, начало страницы">
+          <img src="assets/logo-mark.png" alt="" width="36" height="40">
+          <span>ELTON <span class="brand-and">&amp;</span> DECOR</span>
+        </a>
+        <div class="header-center">
+          <nav aria-label="Основная навигация">
+            <a href="#top" aria-current="location" data-catalog-link>Каталог</a>
+            <a href="about.html">О магазине</a>
+            <a href="buyers.html">Покупателям</a>
+          </nav>
+          <form id="header-search-form" class="header-search" role="search" aria-label="Поиск по товарам" hidden>
+            <label class="sr-only" for="header-search-input">Поиск по каталогу</label>
+            <input type="search" id="header-search-input" placeholder="Например, белые розы" autocomplete="off">
+            <button class="search-clear" type="button" data-search-clear aria-label="Закрыть поиск"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+            <button class="header-search-submit" type="submit">Найти</button>
+          </form>
+        </div>
+        <div class="header-actions">
+          <div class="header-tools">
+            <div class="search-launcher-slot">
+              <button type="button" class="icon-button" data-search-focus aria-label="Открыть поиск" aria-expanded="false" aria-controls="header-search-form search-suggestions"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
+            </div>
+            <a class="bag-button" href="#cart" data-open-cart aria-label="Корзина, пуста"><svg class="icon" aria-hidden="true"><use href="#icon-bag"/></svg><span id="cart-count">0</span></a>
+          </div>
+          <div class="header-auth">
+            <a class="button button-outline" href="login.html" data-account-entry>Войти</a>
+            <a class="button button-dark" href="login.html?mode=register" data-account-register>Зарегистрироваться</a>
+            <a class="button button-outline account-avatar" href="account.html" aria-label="Личный кабинет" title="Личный кабинет" data-account-avatar hidden>
+              <img src="assets/customer-avatar.webp" alt="" width="44" height="44">
+            </a>
+          </div>
+        </div>
+        <div class="search-suggestions" id="search-suggestions" hidden>
+          <div class="search-suggestions-inner">
+            <section class="search-suggestions-terms" aria-labelledby="search-terms-title">
+              <h2 id="search-terms-title">Часто ищут</h2>
+              <ul>
+                <li><button type="button" data-search-query="вазы керамика">Вазы керамические</button></li>
+                <li><button type="button" data-search-query="белые розы">Белые розы</button></li>
+                <li><button type="button" data-search-query="композиции">Цветочные композиции</button></li>
+                <li><button type="button" data-search-query="вазы бежевый">Бежевые вазы</button></li>
+                <li><button type="button" data-search-query="картина">Картины для интерьера</button></li>
+              </ul>
+            </section>
+            <section class="search-suggestions-popular" aria-labelledby="search-popular-title">
+              <h2 id="search-popular-title">Популярные товары</h2>
+              <div class="search-popular" id="search-popular"></div>
+              <p class="search-popular-empty" id="search-popular-empty" role="status" hidden>Товары не найдены</p>
+            </section>
+          </div>
+        </div>
+      </div>
+      <div class="hero-content frame">
+        <h1>Декор</h1>
+      </div>
+    </header>
+    <main>
+      <section class="product-page" id="product-page" aria-labelledby="product-title" hidden></section>
+      <section class="cart-page frame" id="cart" aria-labelledby="cart-title" hidden>
+        <a class="cart-back" href="#catalog"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>Назад в каталог</a>
+        <div class="cart-heading">
+          <h1 id="cart-title" tabindex="-1">Корзина</h1>
+        </div>
+        <div id="cart-content"></div>
+        <section class="recommendations" id="cart-recommendations" aria-labelledby="cart-recommendations-title">
+          <div class="recommendations-heading">
+            <h2 id="cart-recommendations-title">Рекомендуем также</h2>
+            <div class="recommendations-controls" aria-label="Листание рекомендаций">
+              <button type="button" data-recommendations-scroll="prev" aria-label="Предыдущие товары" disabled><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg></button>
+              <button type="button" data-recommendations-scroll="next" aria-label="Следующие товары"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg></button>
+            </div>
+          </div>
+          <div class="recommendations-viewport" tabindex="0" aria-label="Рекомендуемые товары">
+            <div class="product-grid recommendations-grid"></div>
+          </div>
+        </section>
+      </section>
+      <section class="checkout-page cart-page frame" id="checkout" aria-labelledby="checkout-title" hidden>
+        <a class="cart-back" href="#cart"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left"/></svg>Назад в корзину</a>
+        <div class="cart-heading">
+          <h1 id="checkout-title" tabindex="-1">Оформление заказа</h1>
+        </div>
+        <div class="checkout-result cart-empty" id="checkout-empty" hidden>
+          <h2>Выберите товары для заказа</h2>
+          <p>Отметьте в корзине товары, которые хотите заказать.</p>
+          <a class="button button-dark" href="#cart">Вернуться в корзину</a>
+        </div>
+        <form class="cart-layout" id="checkout-form" hidden>
+          <div class="checkout-details">
+            <section class="checkout-section" aria-labelledby="checkout-recipient-title">
+              <h2 id="checkout-recipient-title">Получатель</h2>
+              <div class="checkout-fields checkout-fields-three">
+                <label class="checkout-field" for="checkout-name">Имя
+                  <input id="checkout-name" name="recipient" autocomplete="given-name" pattern=".*\S.*" required>
+                </label>
+                <label class="checkout-field" for="checkout-phone">Телефон
+                  <input type="tel" id="checkout-phone" name="phone" readonly>
+                </label>
+                <label class="checkout-field" for="checkout-email">Электронная почта для чека
+                  <input type="email" id="checkout-email" name="email" autocomplete="email" required>
+                </label>
+              </div>
+            </section>
+            <section class="checkout-section" aria-labelledby="checkout-delivery-title">
+              <div class="checkout-delivery-heading">
+                <h2 id="checkout-delivery-title">Доставка Ozon</h2>
+                <fieldset class="checkout-choices" aria-label="Способ получения">
+                  <label class="checkout-choice">
+                    <input type="radio" name="delivery" value="pickup" checked required>
+                    <span>В пункт выдачи Ozon</span>
+                  </label>
+                  <label class="checkout-choice">
+                    <input type="radio" name="delivery" value="courier">
+                    <span>Курьером</span>
+                  </label>
+                </fieldset>
+              </div>
+              <fieldset class="checkout-fields" id="checkout-pickup" aria-label="Пункт выдачи">
+                <label class="checkout-field" for="checkout-pickup-address">Адрес пункта выдачи
+                  <input id="checkout-pickup-address" name="pickupAddress" placeholder="Город, улица, дом" pattern=".*\S.*" required>
+                </label>
+              </fieldset>
+              <fieldset class="checkout-fields" id="checkout-courier" aria-label="Курьерская доставка" disabled hidden>
+                <label class="checkout-field" for="checkout-courier-address">Адрес доставки
+                  <input id="checkout-courier-address" name="courierAddress" autocomplete="street-address" placeholder="Город, улица, дом" pattern=".*\S.*" required>
+                </label>
+                <label class="checkout-field checkout-house-type" for="checkout-house-type">Тип дома
+                  <select id="checkout-house-type" name="houseType">
+                    <option value="apartment">Многоквартирный дом</option>
+                    <option value="house">Частный дом</option>
+                  </select>
+                </label>
+                <div class="checkout-fields checkout-fields-three">
+                  <label class="checkout-field" for="checkout-apartment">Квартира
+                    <input id="checkout-apartment" name="apartment" pattern=".*\S.*" required>
+                  </label>
+                  <label class="checkout-field" for="checkout-entrance">Подъезд
+                    <input id="checkout-entrance" name="entrance">
+                  </label>
+                  <label class="checkout-field" for="checkout-floor">Этаж
+                    <input id="checkout-floor" name="floor">
+                  </label>
+                </div>
+                <label class="checkout-field" for="checkout-comment">Комментарий для курьера
+                  <textarea id="checkout-comment" name="comment" rows="2"></textarea>
+                </label>
+              </fieldset>
+            </section>
+          </div>
+          <section class="cart-summary checkout-summary" aria-labelledby="checkout-summary-title">
+            <h2 id="checkout-summary-title">Сумма заказа</h2>
+            <ul id="checkout-items" class="checkout-items" role="list"></ul>
+            <dl id="checkout-totals"></dl>
+            <p class="checkout-update" id="checkout-update" role="status" tabindex="-1" hidden>Корзина изменилась в другой вкладке. Проверьте состав и сумму заказа.</p>
+            <button type="submit" class="button button-dark">Оформить заказ <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg></button>
+          </section>
+        </form>
+        <div class="checkout-result cart-empty" id="checkout-success" hidden>
+          <h2 id="checkout-success-title" tabindex="-1">Демонстрационный заказ оформлен</h2>
+          <p id="checkout-success-copy"></p>
+          <a class="button button-dark" href="#cart">Вернуться в корзину</a>
+        </div>
+      </section>
+      <section class="catalog frame" id="catalog" aria-labelledby="catalog-title">
+        <div class="catalog-heading">
+          <h2 id="catalog-title">Каталог</h2>
+          <form id="catalog-search" class="search" role="search" aria-label="Поиск по каталогу">
+            <label class="sr-only" for="search">Поиск по названию</label>
+            <svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg>
+            <input type="search" id="search" placeholder="Найти в каталоге" autocomplete="off">
+            <button class="search-clear" type="button" data-catalog-search-clear aria-label="Очистить поиск по каталогу"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+            <button type="submit" class="button button-dark">Найти</button>
+          </form>
+        </div>
+        <div class="catalog-layout">
+          <aside class="filters" aria-label="Фильтры каталога">
+            <h3>Категории</h3>
+            <div id="category-list" class="category-list" role="group" aria-label="Категории">
+              <button type="button" data-category="all" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#icon-grid"/></svg>Все товары</button>
+              <button type="button" id="category-vases" data-category="vases" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-vase"/></svg>Вазы</button>
+              <button type="button" id="category-flowers" data-category="flowers" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-flower"/></svg>Цветы</button>
+              <button type="button" id="category-arrangements" data-category="arrangements" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-arrangement"/></svg>Композиции</button>
+              <button type="button" id="category-art" data-category="art" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-art"/></svg>Картины</button>
+            </div>
+            <div class="extra-filters">
+              <div class="filter-fields">
+                <fieldset class="price-filter">
+                  <legend>Цена, ₽</legend>
+                  <div class="price-numbers">
+                    <label><span aria-hidden="true">От</span><input id="price-from" type="number" step="1" inputmode="numeric" aria-label="Цена от, в рублях"></label>
+                    <label><span aria-hidden="true">До</span><input id="price-to" type="number" step="1" inputmode="numeric" aria-label="Цена до, в рублях"></label>
+                  </div>
+                  <div class="price-range" id="price-range">
+                    <div class="price-track" aria-hidden="true"></div>
+                    <input class="price-thumb" id="price-min-thumb" type="range" step="1" aria-label="Нижняя граница цены">
+                    <input class="price-thumb" id="price-max-thumb" type="range" step="1" aria-label="Верхняя граница цены">
+                  </div>
+                </fieldset>
+                <div class="color-filter" id="filter-color" role="group" aria-labelledby="color-filter-label">
+                  <span id="color-filter-label">Цвет</span>
+                  <div class="color-field">
+                    <div class="color-tags" id="color-tags" hidden></div>
+                    <button class="color-toggle" id="color-toggle" type="button" aria-label="Цвет: любой" aria-expanded="false" aria-controls="color-options">
+                      <span id="color-placeholder">Любой</span>
+                      <svg class="icon" aria-hidden="true"><use href="#icon-down"/></svg>
+                    </button>
+                  </div>
+                  <div class="catalog-options" id="color-options" role="group" aria-label="Варианты цвета" hidden></div>
+                </div>
+                <div class="select-filter">
+                  <label for="filter-size">Высота</label>
+                  <div class="unit-field">
+                    <input id="filter-size" type="number" min="1" step="1" inputmode="numeric" placeholder="Любая" aria-label="Высота в сантиметрах">
+                    <span aria-hidden="true">см</span>
+                  </div>
+                </div>
+                <div class="select-filter">
+                  <label for="filter-volume">Объём</label>
+                  <div class="unit-field">
+                    <input id="filter-volume" type="number" min="0.01" step="any" inputmode="decimal" placeholder="Любой" aria-label="Объём в литрах">
+                    <span aria-hidden="true">л</span>
+                  </div>
+                </div>
+                <div class="select-filter"><label for="filter-material">Материал</label><select id="filter-material"><option value="">Любой</option><option value="ceramic">Керамика</option><option value="textile">Текстиль</option><option value="mixed">Керамика и текстиль</option><option value="paper">Бумага и дерево</option></select></div>
+              </div>
+            </div>
+            <label class="stock-filter"><input type="checkbox" id="available-only"> Только в наличии</label>
+          </aside>
+          <div class="catalog-listing">
+            <div class="listing-bar">
+              <p id="catalog-count" role="status">9 товаров</p>
+              <div class="sort"><label class="sr-only" for="sort">Сортировка</label><select id="sort"><option value="featured">По умолчанию</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option><option value="newest">Сначала новые</option></select></div>
+            </div>
+            <div id="catalog-results" class="product-grid"></div>
+            <div id="catalog-empty" class="catalog-empty" hidden>
+              <h3>Товары не найдены</h3>
+              <p>Попробуйте другое название или сбросьте фильтры</p>
+              <button type="button" class="button button-outline" data-reset>Сбросить фильтры</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="about frame" id="about" aria-labelledby="about-title">
+        <div class="about-content">
+          <h2 id="about-title">Украсьте дом своей композицией</h2>
+          <a class="button about-button" href="#catalog">Подобрать композицию <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right"/></svg></a>
+        </div>
+        <div class="about-details">
+          <svg class="about-wave" viewBox="0 0 100 16" aria-hidden="true" focusable="false"><path d="M1 8C9 8 10 2 17 2s9 12 16 12 10-12 17-12 10 12 17 12 9-12 16-12 8 6 16 6"/></svg>
+          <p class="about-description">Начните с вазы, которая вам по душе. В подборке найдутся цветы, которые дополнят её по цвету и форме — для обеденного стола, полки или консоли.</p>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="footer-inner frame">
+        <div class="footer-main">
+          <section class="footer-column" id="contacts" aria-labelledby="footer-contacts-title">
+            <h2 id="footer-contacts-title">Контакты</h2>
+            <ul class="footer-contact-list">
+              <li><a class="footer-phone" href="tel:+79108148822">+7 910 814-88-22</a></li>
+              <li><a href="mailto:eltondecor09@gmail.com">eltondecor09@gmail.com</a></li>
+              <li>Круглосуточно</li>
+            </ul>
+          </section>
+          <nav class="footer-column" aria-labelledby="footer-catalog-title">
+            <h2 id="footer-catalog-title"><a href="#catalog">Каталог</a></h2>
+            <ul>
+              <li><a href="#category-vases">Вазы</a></li>
+              <li><a href="#category-flowers">Цветы</a></li>
+              <li><a href="#category-arrangements">Композиции</a></li>
+              <li><a href="#category-art">Картины</a></li>
+            </ul>
+          </nav>
+          <nav class="footer-column" id="buyers" aria-labelledby="footer-buyers-title">
+            <h2 id="footer-buyers-title"><a href="buyers.html">Покупателям</a></h2>
+            <ul>
+              <li><a href="buyers.html#delivery">Доставка и оплата</a></li>
+              <li><a href="buyers.html#returns">Возврат</a></li>
+              <li><a href="buyers.html#faq">Частые вопросы</a></li>
+              <li><a href="buyers.html#contacts">Контакты</a></li>
+            </ul>
+          </nav>
+          <section class="footer-column" aria-labelledby="footer-about-title">
+            <h2 id="footer-about-title"><a href="about.html">О магазине</a></h2>
+            <p class="footer-note"><a href="buyers.html#contacts">Сотрудничество</a></p>
+          </section>
+        </div>
+        <div class="footer-social-row">
+          <ul class="footer-socials" aria-label="Социальные сети">
+            <li><span class="footer-social" role="img" aria-label="Telegram" title="Telegram"><svg class="icon" aria-hidden="true"><use href="#icon-send"/></svg></span></li>
+            <li><span class="footer-social" role="img" aria-label="VK" title="VK"><svg class="icon" aria-hidden="true"><use href="#icon-vk"/></svg></span></li>
+            <li><span class="footer-social" role="img" aria-label="TikTok" title="TikTok"><svg class="icon" aria-hidden="true"><use href="#icon-tiktok"/></svg></span></li>
+            <li><span class="footer-social" role="img" aria-label="YouTube" title="YouTube"><svg class="icon" aria-hidden="true"><use href="#icon-youtube"/></svg></span></li>
+            <li><span class="footer-social" role="img" aria-label="Instagram" title="Instagram"><svg class="icon" aria-hidden="true"><use href="#icon-instagram"/></svg></span></li>
+          </ul>
+        </div>
+        <div class="footer-bottom">
+          <small class="footer-copyright">© 2026 ELTON &amp; DECOR</small>
+          <ul class="footer-legal" aria-label="Документы магазина">
+            <li><a href="privacy.html">Политика обработки персональных данных</a></li>
+          <li><a href="agreement.html">Пользовательское соглашение</a></li>
+          </ul>
+        </div>
+      </div>
+    </footer>
+  </div>
+  <div id="announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

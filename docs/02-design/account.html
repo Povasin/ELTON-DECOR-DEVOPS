@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Личный кабинет | ELTON &amp; DECOR</title>
+  <link rel="icon" href="assets/logo-mark.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="privacy.css">
+  <link rel="stylesheet" href="account.css">
+  <script src="account-session.js" defer></script>
+  <script src="demo.js" defer></script>
+  <script src="account.js" defer></script>
+</head>
+<body class="account">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="icon-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z M9 9V6a3 3 0 0 1 6 0v3"/></symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  </svg>
+  <a class="skip-link" href="#account-content">Перейти к содержанию</a>
+  <header class="privacy-header account-header">
+    <div class="topbar frame">
+      <a class="brand" href="index.html#top" aria-label="ELTON &amp; DECOR, начало страницы">
+        <img src="assets/logo-mark.png" alt="" width="36" height="40">
+        <span>ELTON <span class="brand-and">&amp;</span> DECOR</span>
+      </a>
+      <div class="header-center">
+        <nav aria-label="Основная навигация">
+          <a href="index.html#catalog">Каталог</a>
+          <a href="about.html">О магазине</a>
+          <a href="buyers.html">Покупателям</a>
+        </nav>
+        <form id="header-search-form" class="header-search" role="search" aria-label="Поиск по товарам" hidden>
+          <label class="sr-only" for="header-search-input">Поиск по каталогу</label>
+          <input type="search" id="header-search-input" placeholder="Например, белые розы" autocomplete="off">
+          <button class="search-clear" type="button" data-search-clear aria-label="Закрыть поиск"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+          <button class="header-search-submit" type="submit">Найти</button>
+        </form>
+      </div>
+      <div class="header-actions">
+        <div class="header-tools">
+          <div class="search-launcher-slot">
+            <button type="button" class="icon-button" data-search-focus aria-label="Открыть поиск" aria-expanded="false" aria-controls="header-search-form search-suggestions"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
+          </div>
+          <a class="bag-button" href="index.html#cart" data-open-cart aria-label="Корзина, пуста"><svg class="icon" aria-hidden="true"><use href="#icon-bag"/></svg><span id="cart-count">0</span></a>
+        </div>
+        <div class="header-auth">
+          <a class="button button-outline" href="login.html" data-account-entry>Войти</a>
+          <a class="button button-dark" href="login.html?mode=register" data-account-register>Зарегистрироваться</a>
+          <a class="button button-outline account-avatar" href="account.html" aria-label="Личный кабинет" title="Личный кабинет" data-account-avatar hidden>
+            <img src="assets/customer-avatar.webp" alt="" width="44" height="44">
+          </a>
+        </div>
+      </div>
+      <div class="search-suggestions" id="search-suggestions" hidden>
+        <div class="search-suggestions-inner">
+          <section class="search-suggestions-terms" aria-labelledby="search-terms-title">
+            <h2 id="search-terms-title">Часто ищут</h2>
+            <ul>
+              <li><button type="button" data-search-query="вазы керамика">Вазы керамические</button></li>
+              <li><button type="button" data-search-query="белые розы">Белые розы</button></li>
+              <li><button type="button" data-search-query="композиции">Цветочные композиции</button></li>
+              <li><button type="button" data-search-query="вазы бежевый">Бежевые вазы</button></li>
+              <li><button type="button" data-search-query="картина">Картины для интерьера</button></li>
+            </ul>
+          </section>
+          <section class="search-suggestions-popular" aria-labelledby="search-popular-title">
+            <h2 id="search-popular-title">Популярные товары</h2>
+            <div class="search-popular" id="search-popular"></div>
+            <p class="search-popular-empty" id="search-popular-empty" role="status" hidden>Товары не найдены</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="account-main frame" id="account-content" tabindex="-1">
+    <a class="cart-back account-catalog-back" href="index.html#catalog">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+      Назад в каталог
+    </a>
+    <h1>Личный кабинет</h1>
+    <section class="account-guest account-panel" id="account-guest" aria-labelledby="guest-title" hidden>
+      <h2 id="guest-title">Войдите, чтобы посмотреть заказы</h2>
+      <a class="button button-dark" href="login.html">Войти по телефону</a>
+    </section>
+    <div class="account-layout" id="account-layout" hidden>
+      <div id="account-view"></div>
+      <section class="account-profile" id="profile" aria-labelledby="account-profile-title">
+        <h2 id="account-profile-title" tabindex="-1">Профиль</h2>
+        <div class="account-profile-details">
+          <label class="account-profile-photo-control" aria-label="Изменить фотографию профиля">
+            <img class="account-profile-photo" data-profile-photo src="assets/customer-avatar.webp" alt="Фото профиля" width="72" height="72">
+            <svg class="icon account-profile-photo-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l1.5-2h7L17 7h3v12H4V7Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <input id="profile-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Выбрать новую фотографию" aria-describedby="profile-error">
+          </label>
+          <dl class="account-profile-data">
+            <div><dt><label for="profile-name">Имя</label></dt><dd><div class="account-profile-name-edit">
+              <input id="profile-name" name="name" type="text" autocomplete="name" maxlength="80" aria-describedby="profile-feedback profile-error">
+              <div class="account-profile-name-actions" id="profile-name-actions" hidden>
+                <button type="button" id="profile-name-cancel" aria-label="Отменить изменение имени" title="Отменить"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+                <button type="button" id="profile-name-save" aria-label="Подтвердить имя" title="Сохранить"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></button>
+              </div>
+            </div></dd></div>
+            <div><dt>Телефон</dt><dd><p id="profile-phone" class="account-profile-static"></p></dd></div>
+          </dl>
+        </div>
+        <div class="account-profile-actions">
+          <p class="account-error" id="profile-error" role="alert"></p>
+          <button type="button" id="account-logout" class="button button-dark">Выйти</button>
+        </div>
+        <p class="account-feedback account-profile-feedback" id="profile-feedback" role="status"></p>
+      </section>
+    </div>
+    <section class="recommendations" id="account-recommendations" aria-labelledby="recommendations-title" hidden>
+      <div class="recommendations-heading">
+        <h2 id="recommendations-title">Рекомендуем также</h2>
+        <div class="recommendations-controls" aria-label="Листание рекомендаций">
+          <button type="button" data-recommendations-scroll="prev" aria-label="Предыдущие товары"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg></button>
+          <button type="button" data-recommendations-scroll="next" aria-label="Следующие товары"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+        </div>
+      </div>
+      <div class="recommendations-viewport" tabindex="0" aria-label="Рекомендуемые товары">
+        <div class="product-grid recommendations-grid"></div>
+      </div>
+    </section>
+    <noscript><p>Включите JavaScript, чтобы открыть личный кабинет.</p></noscript>
+  </main>
+  <footer class="footer">
+    <div class="footer-inner frame">
+      <div class="footer-main">
+        <section class="footer-column" aria-labelledby="footer-contacts-title">
+          <h2 id="footer-contacts-title">Контакты</h2>
+          <ul class="footer-contact-list">
+            <li><a class="footer-phone" href="tel:+79108148822">+7 910 814-88-22</a></li>
+            <li><a href="mailto:eltondecor09@gmail.com">eltondecor09@gmail.com</a></li>
+            <li>Круглосуточно</li>
+          </ul>
+        </section>
+        <nav class="footer-column" aria-label="Каталог">
+          <h2><a href="index.html#catalog">Каталог</a></h2>
+          <ul>
+            <li><a href="index.html#category-vases">Вазы</a></li>
+            <li><a href="index.html#category-flowers">Цветы</a></li>
+            <li><a href="index.html#category-arrangements">Композиции</a></li>
+            <li><a href="index.html#category-art">Картины</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-column" aria-label="Покупателям">
+          <h2><a href="buyers.html">Покупателям</a></h2>
+          <ul>
+            <li><a href="buyers.html#delivery">Доставка и оплата</a></li>
+            <li><a href="buyers.html#returns">Возврат</a></li>
+            <li><a href="buyers.html#faq">Частые вопросы</a></li>
+            <li><a href="buyers.html#contacts">Контакты</a></li>
+          </ul>
+        </nav>
+        <section class="footer-column" aria-label="О магазине">
+          <h2><a href="about.html">О магазине</a></h2>
+          <p class="footer-note"><a href="buyers.html#contacts">Сотрудничество</a></p>
+        </section>
+      </div>
+      <div class="footer-social-row">
+        <ul class="footer-socials" aria-label="Социальные сети">
+          <li><a class="footer-social" href="https://t.me/kirill_fdx" aria-label="Поддержка в Telegram" title="Telegram"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></a></li>
+          <li><span class="footer-social" role="img" aria-label="VK" title="VK"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13 18c-5.8 0-9-3.8-9.3-10h2.8c.2 4.8 2.3 6.8 4 7.2V8h2.7v4.1c1.7-.2 3.4-2 4-4.1H20c-.4 2.6-2.4 4.4-3.9 5.2 1.5.7 3.8 2.3 4.7 4.8h-3c-.7-2-2.2-3.4-4.6-3.7V18Z"/></svg></span></li>
+          <li><span class="footer-social" role="img" aria-label="TikTok" title="TikTok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v12a4.5 4.5 0 1 1-4.5-4.5h.5M14 3c.4 3 2.3 5 5 5"/></svg></span></li>
+          <li><span class="footer-social" role="img" aria-label="YouTube" title="YouTube"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></span></li>
+          <li><span class="footer-social" role="img" aria-label="Instagram" title="Instagram"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".75" fill="currentColor" stroke="none"/></svg></span></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <small class="footer-copyright">© 2026 ELTON &amp; DECOR</small>
+        <ul class="footer-legal" aria-label="Документы магазина">
+          <li><a href="privacy.html">Политика обработки персональных данных</a></li>
+          <li><a href="agreement.html">Пользовательское соглашение</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

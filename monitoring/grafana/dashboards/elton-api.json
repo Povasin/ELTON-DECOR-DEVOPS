@@ -1,0 +1,810 @@
+{
+  "uid": "elton-api",
+  "title": "ELTON & DECOR — стабильность сайта",
+  "description": "Доступность витрины, состояние API, PostgreSQL, сервера и сбора метрик. На учебном стенде отображаются данные только от подключённых источников.",
+  "schemaVersion": 39,
+  "editable": false,
+  "refresh": "15s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Доступность витрины",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Витрина доступна по HTTPS",
+      "description": "Результат HTTP-проверки главной страницы, каталога и API каталога. Пустое значение означает, что от пробы нет свежего ответа.",
+      "gridPos": {"x": 0, "y": 1, "w": 12, "h": 6},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Нет",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Да",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value_and_name", "colorMode": "value"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{job=\"elton-storefront\"} and on (job, instance) (up{job=\"elton-storefront\"} == 1)",
+          "legendFormat": "{{page}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Доступность API и сбор результатов",
+      "description": "Первая проверка показывает ответ /health и учитывает подключение к БД. Две другие показывают, удалось ли собрать результаты.",
+      "gridPos": {"x": 12, "y": 1, "w": 12, "h": 6},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Нет",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Да",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value_and_name", "colorMode": "value"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_success{job=\"elton-health\"} and on (job, instance) (up{job=\"elton-health\"} == 1)",
+          "legendFormat": "/health отвечает HTTP 200",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "B",
+          "expr": "up{job=\"elton-api\"}",
+          "legendFormat": "Метрики API собраны",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "expr": "up{job=\"elton-health\"}",
+          "legendFormat": "Результат пробы собран",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "История доступности витрины",
+      "description": "Средняя доля успешных проб по каждой странице за скользящие 5 минут. Если сбор пробы прервался, последний результат не выдаётся за свежий.",
+      "gridPos": {"x": 0, "y": 7, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "percent", "min": 0, "max": 100},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (avg_over_time(probe_success{job=\"elton-storefront\"}[5m]) and on (job, instance) (up{job=\"elton-storefront\"} == 1))",
+          "legendFormat": "{{page}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Время ответа витрины",
+      "description": "Длительность успешного HTTPS-запроса, включая DNS, TCP, TLS и получение ответа. Пробы выполняются с сервера мониторинга.",
+      "gridPos": {"x": 12, "y": 7, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "s", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_duration_seconds{job=\"elton-storefront\"} and on (job, instance) (probe_success{job=\"elton-storefront\"} == 1)",
+          "legendFormat": "{{page}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Коды ответа витрины",
+      "description": "HTTP-статус каждой пробы. Ноль означает, что HTTP-ответ получить не удалось.",
+      "gridPos": {"x": 0, "y": 15, "w": 12, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "none", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "probe_http_status_code{job=\"elton-storefront\"}",
+          "legendFormat": "{{page}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Дней до истечения TLS-сертификата",
+      "description": "Минимальный оставшийся срок действия успешно проверенной цепочки HTTPS-сертификатов витрины. Результат виден после успешной TLS-проверки.",
+      "gridPos": {"x": 12, "y": 15, "w": 12, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "unit": "d",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 7
+              },
+              {
+                "color": "green",
+                "value": 21
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value_and_name", "colorMode": "value"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(min(probe_ssl_earliest_cert_expiry{job=\"elton-storefront\"} and on (job, instance) (probe_success{job=\"elton-storefront\"} == 1)) - time()) / 86400",
+          "legendFormat": "Срок действия",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "row",
+      "title": "Нагрузка и ответы API",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 22, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Запросы в секунду",
+      "description": "Все запросы к FastAPI, кроме служебных проверок /health. Нулевое значение показывается при успешном сборе и отсутствии запросов.",
+      "gridPos": {"x": 0, "y": 23, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "reqps", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(elton_http_requests_total{job=\"elton-api\",route!=\"/health\"}[$__rate_interval])) or (0 * (max(up{job=\"elton-api\"}) == 1))",
+          "legendFormat": "Запросы"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Время ответа p50 / p95 / p99",
+      "description": "Медиана и оценки границ для 95% и 99% запросов. При отсутствии запросов график может быть пустым.",
+      "gridPos": {"x": 12, "y": 23, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "s", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le) (rate(elton_http_request_duration_seconds_bucket{job=\"elton-api\",route!=\"/health\"}[$__rate_interval])))",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(elton_http_request_duration_seconds_bucket{job=\"elton-api\",route!=\"/health\"}[$__rate_interval])))",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "C",
+          "expr": "histogram_quantile(0.99, sum by (le) (rate(elton_http_request_duration_seconds_bucket{job=\"elton-api\",route!=\"/health\"}[$__rate_interval])))",
+          "legendFormat": "p99"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Ошибки API по классам",
+      "description": "Ответы 4xx и 5xx в секунду. 4xx могут включать неверный запрос или ожидаемый отказ в доступе.",
+      "gridPos": {"x": 0, "y": 31, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "reqps", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(elton_http_requests_total{job=\"elton-api\",route!=\"/health\",status_code=~\"4..\"}[$__rate_interval])) or (0 * (max(up{job=\"elton-api\"}) == 1))",
+          "legendFormat": "4xx"
+        },
+        {
+          "refId": "B",
+          "expr": "sum(rate(elton_http_requests_total{job=\"elton-api\",route!=\"/health\",status_code=~\"5..\"}[$__rate_interval])) or (0 * (max(up{job=\"elton-api\"}) == 1))",
+          "legendFormat": "5xx"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Доля ошибок 5xx",
+      "description": "Процент серверных ошибок среди всех запросов API за окно расчёта. При отсутствии трафика доля не определяется.",
+      "gridPos": {"x": 12, "y": 31, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "percent", "min": 0, "max": 100},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * ((sum(rate(elton_http_requests_total{job=\"elton-api\",route!=\"/health\",status_code=~\"5..\"}[$__rate_interval])) or (0 * sum(rate(elton_http_requests_total{job=\"elton-api\",route!=\"/health\"}[$__rate_interval])))) / (sum(rate(elton_http_requests_total{job=\"elton-api\",route!=\"/health\"}[$__rate_interval])) > 0))",
+          "legendFormat": "Доля 5xx"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Самые частые маршруты API",
+      "description": "До 10 маршрутов с наибольшей текущей частотой. URL обобщены до шаблонов маршрутов.",
+      "gridPos": {"x": 0, "y": 39, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "reqps", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, sum by (method, route) (rate(elton_http_requests_total{job=\"elton-api\",route!=\"/health\"}[$__rate_interval])))",
+          "legendFormat": "{{method}} {{route}}"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Самые медленные маршруты API",
+      "description": "До 10 маршрутов по p95. При малом числе запросов показатель сильно зависит от одного запроса.",
+      "gridPos": {"x": 12, "y": 39, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "s", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, histogram_quantile(0.95, sum by (le, method, route) (rate(elton_http_request_duration_seconds_bucket{job=\"elton-api\",route!=\"/health\"}[$__rate_interval]))))",
+          "legendFormat": "{{method}} {{route}}"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Маршруты с ошибками 5xx",
+      "description": "До 10 маршрутов, где в окне расчёта есть серверные ошибки. Пустой график возможен при их отсутствии.",
+      "gridPos": {"x": 0, "y": 47, "w": 24, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "reqps", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, sum by (method, route) (rate(elton_http_requests_total{job=\"elton-api\",route!=\"/health\",status_code=~\"5..\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{method}} {{route}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU процесса API",
+      "description": "Загрузка FastAPI в эквиваленте ядер. Единица соответствует одному полностью занятому ядру.",
+      "gridPos": {"x": 0, "y": 55, "w": 8, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "none", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(process_cpu_seconds_total{job=\"elton-api\"}[$__rate_interval])",
+          "legendFormat": "Ядра · {{instance}}"
+        }
+      ],
+      "id": 16
+    },
+    {
+      "type": "timeseries",
+      "title": "Память процесса API",
+      "description": "Резидентная память процесса FastAPI в RAM.",
+      "gridPos": {"x": 8, "y": 55, "w": 8, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "bytes", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_resident_memory_bytes{job=\"elton-api\"}",
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "id": 17
+    },
+    {
+      "type": "stat",
+      "title": "Время работы процесса API",
+      "description": "Время с момента запуска FastAPI. После перезапуска значение сбрасывается.",
+      "gridPos": {"x": 16, "y": 55, "w": 8, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "s"},
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value_and_name", "colorMode": "value"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(time() - process_start_time_seconds{job=\"elton-api\"}) and on (job, instance) (up{job=\"elton-api\"} == 1)",
+          "legendFormat": "{{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "id": 18
+    },
+    {
+      "id": 19,
+      "type": "row",
+      "title": "PostgreSQL",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 62, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 20,
+      "type": "stat",
+      "title": "Подключение к PostgreSQL",
+      "description": "Экспортёр может подключиться к PostgreSQL и прочитать его статистику. Доступность самого экспортёра видна отдельно.",
+      "gridPos": {"x": 0, "y": 63, "w": 8, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Нет",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Да",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value_and_name", "colorMode": "value"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pg_up{job=\"elton-postgres\"} and on (job, instance) (up{job=\"elton-postgres\"} == 1)",
+          "legendFormat": "PostgreSQL отвечает",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "type": "timeseries",
+      "title": "Подключения к базам",
+      "description": "Все подключённые серверные процессы PostgreSQL, включая простаивающие соединения, по каждой базе.",
+      "gridPos": {"x": 8, "y": 63, "w": 16, "h": 7},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "none", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pg_stat_database_numbackends{job=\"elton-postgres\",datname!=\"\",datname!~\"template0|template1\"}",
+          "legendFormat": "{{datname}}"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "type": "timeseries",
+      "title": "Транзакции PostgreSQL",
+      "description": "Число подтверждений и откатов в секунду по базам. Откат сам по себе возможен при штатной работе.",
+      "gridPos": {"x": 0, "y": 70, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "ops", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(pg_stat_database_xact_commit{job=\"elton-postgres\",datname!=\"\",datname!~\"template0|template1\"}[$__rate_interval])",
+          "legendFormat": "Подтверждения · {{datname}}",
+          "interval": "30s"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(pg_stat_database_xact_rollback{job=\"elton-postgres\",datname!=\"\",datname!~\"template0|template1\"}[$__rate_interval])",
+          "legendFormat": "Откаты · {{datname}}",
+          "interval": "30s"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "type": "timeseries",
+      "title": "Попадания в буферный кеш PostgreSQL",
+      "description": "Доля чтений блоков из shared buffers. Рассчитывается только при ненулевом объёме чтений.",
+      "gridPos": {"x": 12, "y": 70, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "percent", "min": 0, "max": 100},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * rate(pg_stat_database_blks_hit{job=\"elton-postgres\",datname!=\"\",datname!~\"template0|template1\"}[$__rate_interval]) / ((rate(pg_stat_database_blks_hit{job=\"elton-postgres\",datname!=\"\",datname!~\"template0|template1\"}[$__rate_interval]) + rate(pg_stat_database_blks_read{job=\"elton-postgres\",datname!=\"\",datname!~\"template0|template1\"}[$__rate_interval])) > 0)",
+          "legendFormat": "{{datname}}",
+          "interval": "30s"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "type": "timeseries",
+      "title": "Взаимоблокировки PostgreSQL",
+      "description": "Прирост счётчика deadlocks за 15 минут. PostgreSQL прерывает одну из транзакций при взаимоблокировке.",
+      "gridPos": {"x": 0, "y": 78, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "none", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "increase(pg_stat_database_deadlocks{job=\"elton-postgres\",datname!=\"\",datname!~\"template0|template1\"}[15m])",
+          "legendFormat": "{{datname}}"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "Временные файлы PostgreSQL",
+      "description": "Объём записи во временные файлы в секунду по базам. Рост может совпадать с тяжёлыми сортировками или агрегированием.",
+      "gridPos": {"x": 12, "y": 78, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "Bps", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(pg_stat_database_temp_bytes{job=\"elton-postgres\",datname!=\"\",datname!~\"template0|template1\"}[$__rate_interval])",
+          "legendFormat": "{{datname}}",
+          "interval": "30s"
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "type": "timeseries",
+      "title": "Размер баз PostgreSQL",
+      "description": "Место, занятое каждой базой на диске. Рост объёма можно сопоставить со свободным местом на сервере.",
+      "gridPos": {"x": 0, "y": 86, "w": 24, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {"defaults": {"noValue": "Нет данных", "unit": "bytes", "min": 0}, "overrides": []},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "pg_database_size_bytes{job=\"elton-postgres\",datname!~\"template0|template1\"}",
+          "legendFormat": "{{datname}}"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "type": "row",
+      "title": "Ресурсы сервера",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 94, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "Занятость CPU",
+      "description": "Доля времени процессоров вне состояния idle. Включает ожидание ввода-вывода.",
+      "gridPos": {"x": 0, "y": 95, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "percent", "min": 0, "max": 100},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"elton-node\",mode=\"idle\"}[$__rate_interval])))",
+          "legendFormat": "{{instance}}",
+          "interval": "30s"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "Использование памяти",
+      "description": "Доля памяти, которую Linux не считает доступной для новых приложений. Используется MemAvailable.",
+      "gridPos": {"x": 12, "y": 95, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "percent", "min": 0, "max": 100},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"elton-node\"} / node_memory_MemTotal_bytes{job=\"elton-node\"})",
+          "legendFormat": "{{instance}}"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "type": "timeseries",
+      "title": "Использование файловых систем сервера",
+      "description": "Доля каждой наблюдаемой файловой системы, недоступная непривилегированным процессам. Включает резерв файловой системы.",
+      "gridPos": {"x": 0, "y": 103, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "percent", "min": 0, "max": 100},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"elton-node\"} / (node_filesystem_size_bytes{job=\"elton-node\"} > 0))",
+          "legendFormat": "{{device}} · {{mountpoint}}"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "type": "stat",
+      "title": "Свободное место на файловых системах",
+      "description": "Место на наблюдаемых файловых системах, доступное непривилегированным процессам.",
+      "gridPos": {"x": 12, "y": 103, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "bytes"},
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value_and_name", "colorMode": "value"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_filesystem_avail_bytes{job=\"elton-node\"}",
+          "legendFormat": "{{device}} · {{mountpoint}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Нагрузка Linux",
+      "description": "Средняя очередь выполняемых задач и задач, ожидающих ввода-вывода. Устойчивая нагрузка выше числа ядер требует разбирательства.",
+      "gridPos": {"x": 0, "y": 111, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "none", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "node_load1{job=\"elton-node\"}",
+          "legendFormat": "1 мин · {{instance}}"
+        },
+        {
+          "refId": "B",
+          "expr": "node_load5{job=\"elton-node\"}",
+          "legendFormat": "5 мин · {{instance}}"
+        },
+        {
+          "refId": "C",
+          "expr": "node_load15{job=\"elton-node\"}",
+          "legendFormat": "15 мин · {{instance}}"
+        }
+      ],
+      "id": 31
+    },
+    {
+      "type": "timeseries",
+      "title": "Чтение и запись на дисках",
+      "description": "Скорость чтения и записи на блочных устройствах. Устройства показаны отдельно, чтобы не складывать диск и его разделы.",
+      "gridPos": {"x": 12, "y": 111, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "Bps", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(node_disk_read_bytes_total{job=\"elton-node\",device!~\"loop.*|ram.*\"}[$__rate_interval])",
+          "legendFormat": "Чтение · {{device}}",
+          "interval": "30s"
+        },
+        {
+          "refId": "B",
+          "expr": "rate(node_disk_written_bytes_total{job=\"elton-node\",device!~\"loop.*|ram.*\"}[$__rate_interval])",
+          "legendFormat": "Запись · {{device}}",
+          "interval": "30s"
+        }
+      ],
+      "id": 32
+    },
+    {
+      "id": 33,
+      "type": "row",
+      "title": "Состояние сбора метрик",
+      "collapsed": false,
+      "gridPos": {"x": 0, "y": 119, "w": 24, "h": 1},
+      "panels": []
+    },
+    {
+      "id": 34,
+      "type": "stat",
+      "title": "Источники доступны Prometheus",
+      "description": "Независимо от здоровья магазина показывает, удалось ли Prometheus опросить каждый настроенный источник.",
+      "gridPos": {"x": 0, "y": 120, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "Нет данных",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Нет",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "Да",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {"graphMode": "none", "textMode": "value_and_name", "colorMode": "value"},
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=~\"elton-(api|health|storefront|postgres|node|prometheus)\"}",
+          "legendFormat": "{{job}} · {{instance}}",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "type": "timeseries",
+      "title": "Длительность сбора метрик",
+      "description": "Время запроса Prometheus к источнику. Для HTTP-проб включает время выполнения пробы.",
+      "gridPos": {"x": 12, "y": 120, "w": 12, "h": 8},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "fieldConfig": {
+        "defaults": {"noValue": "Нет данных", "unit": "s", "min": 0},
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "scrape_duration_seconds{job=~\"elton-(api|health|storefront|postgres|node|prometheus)\"}",
+          "legendFormat": "{{job}} · {{instance}}"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+# Локальные настройки и секреты
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# React, TypeScript и Vite
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# Python и FastAPI
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Отчёты тестов и логи
+coverage/
+.coverage
+.coverage.*
+htmlcov/
+playwright-report/
+test-results/
+*.jtl
+*.log
+
+# Локальный датасет и резервные копии
+/data/local/
+/data/backups/
+
+# Настройки редакторов и файлы ОС
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+*.pptx
+.unlazy
+elton-api-*.tar.gz
+SHA256SUMS.txt

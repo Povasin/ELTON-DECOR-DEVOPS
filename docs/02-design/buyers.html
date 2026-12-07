@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Покупателям | ELTON &amp; DECOR</title>
+  <link rel="icon" href="assets/logo-mark.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="privacy.css">
+  <link rel="stylesheet" href="buyers.css">
+  <script src="account-session.js" defer></script>
+  <script src="demo.js" defer></script>
+</head>
+<body class="buyers-page">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="icon-bag" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Z M9 9V6a3 3 0 0 1 6 0v3"/></symbol>
+    <symbol id="icon-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  </svg>
+  <a class="skip-link" href="#buyers-content">Перейти к содержанию</a>
+  <header class="privacy-header buyers-header">
+    <div class="topbar frame">
+      <a class="brand" href="index.html#top" aria-label="ELTON &amp; DECOR, начало страницы">
+        <img src="assets/logo-mark.png" alt="" width="36" height="40">
+        <span>ELTON <span class="brand-and">&amp;</span> DECOR</span>
+      </a>
+      <div class="header-center">
+        <nav aria-label="Основная навигация">
+          <a href="index.html#catalog">Каталог</a>
+          <a href="about.html">О магазине</a>
+          <a href="buyers.html" aria-current="page">Покупателям</a>
+        </nav>
+        <form id="header-search-form" class="header-search" role="search" aria-label="Поиск по товарам" hidden>
+          <label class="sr-only" for="header-search-input">Поиск по каталогу</label>
+          <input type="search" id="header-search-input" placeholder="Например, белые розы" autocomplete="off">
+          <button class="search-clear" type="button" data-search-clear aria-label="Закрыть поиск"><svg class="icon" aria-hidden="true"><use href="#icon-x"/></svg></button>
+          <button class="header-search-submit" type="submit">Найти</button>
+        </form>
+      </div>
+      <div class="header-actions">
+        <div class="header-tools">
+          <div class="search-launcher-slot">
+            <button type="button" class="icon-button" data-search-focus aria-label="Открыть поиск" aria-expanded="false" aria-controls="header-search-form search-suggestions"><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg></button>
+          </div>
+          <a class="bag-button" href="index.html#cart" data-open-cart aria-label="Корзина, пуста"><svg class="icon" aria-hidden="true"><use href="#icon-bag"/></svg><span id="cart-count">0</span></a>
+        </div>
+        <div class="header-auth">
+          <a class="button button-outline" href="login.html" data-account-entry>Войти</a>
+          <a class="button button-dark" href="login.html?mode=register" data-account-register>Зарегистрироваться</a>
+          <a class="button button-outline account-avatar" href="account.html" aria-label="Личный кабинет" title="Личный кабинет" data-account-avatar hidden>
+            <img src="assets/customer-avatar.webp" alt="" width="44" height="44">
+          </a>
+        </div>
+      </div>
+      <div class="search-suggestions" id="search-suggestions" hidden>
+        <div class="search-suggestions-inner">
+          <section class="search-suggestions-terms" aria-labelledby="search-terms-title">
+            <h2 id="search-terms-title">Часто ищут</h2>
+            <ul>
+              <li><button type="button" data-search-query="вазы керамика">Вазы керамические</button></li>
+              <li><button type="button" data-search-query="белые розы">Белые розы</button></li>
+              <li><button type="button" data-search-query="композиции">Цветочные композиции</button></li>
+              <li><button type="button" data-search-query="вазы бежевый">Бежевые вазы</button></li>
+              <li><button type="button" data-search-query="картина">Картины для интерьера</button></li>
+            </ul>
+          </section>
+          <section class="search-suggestions-popular" aria-labelledby="search-popular-title">
+            <h2 id="search-popular-title">Популярные товары</h2>
+            <div class="search-popular" id="search-popular"></div>
+            <p class="search-popular-empty" id="search-popular-empty" role="status" hidden>Товары не найдены</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="buyers-main frame" id="buyers-content" tabindex="-1">
+    <a class="cart-back" href="index.html#catalog">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>
+      Назад в каталог
+    </a>
+    <h1>Покупателям</h1>
+
+    <div class="buyers-layout">
+      <nav class="buyers-nav" aria-label="Разделы страницы">
+        <a href="#delivery">Доставка</a>
+        <a href="#payment">Оплата</a>
+        <a href="#returns">Возврат</a>
+        <a href="#faq">Частые вопросы</a>
+        <a href="#contacts">Контакты и реквизиты</a>
+      </nav>
+
+      <div class="buyers-sections">
+        <section id="delivery" aria-labelledby="delivery-title">
+          <h2 id="delivery-title">Доставка</h2>
+          <p>Заказы доставляет Ozon. При оформлении выберите пункт выдачи Ozon или доставку курьером. Доступные способы, стоимость и ориентировочный срок зависят от вашей корзины и адреса. Вы увидите их до оплаты.</p>
+          <dl class="buyers-rows">
+            <div>
+              <dt>Где следить за заказом</dt>
+              <dd>Откройте <a href="account.html#orders">«Мои заказы»</a>. На странице товара в заказе видны статус, адрес получения и дата доставки, когда она известна.</dd>
+            </div>
+            <div>
+              <dt>Как забрать в пункте выдачи</dt>
+              <dd>Дождитесь СМС о готовности заказа. При получении следуйте инструкции Ozon и покажите штрихкод или назовите код выдачи, указанный для заказа.</dd>
+            </div>
+            <div>
+              <dt>Сколько заказ хранится в ПВЗ</dt>
+              <dd>Стандартный максимальный срок хранения — 14 дней. Проверьте дату, до которой нужно забрать именно ваш заказ, в информации о получении от Ozon.</dd>
+            </div>
+            <div>
+              <dt>Как получить у курьера</dt>
+              <dd>Когда заказ передадут курьеру Ozon, вы получите СМС. Курьер доставит заказ по адресу, который вы указали при оформлении.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section id="payment" aria-labelledby="payment-title">
+          <h2 id="payment-title">Оплата</h2>
+          <dl class="buyers-rows">
+            <div>
+              <dt>Банковской картой или через СБП</dt>
+              <dd>Заказ оплачивается онлайн в рублях через Ozon Pay. После оформления откроется страница оплаты, где можно выбрать карту или Систему быстрых платежей.</dd>
+            </div>
+            <div>
+              <dt>Куда приходит чек</dt>
+              <dd>Электронный чек приходит на почту, которую вы указали при оформлении заказа.</dd>
+            </div>
+            <div>
+              <dt>Если платёж не прошёл</dt>
+              <dd>Проверьте статус заказа в <a href="account.html#orders">личном кабинете</a>. Если списания не было, попробуйте оплатить ещё раз или выберите другой способ. Если деньги списались, а заказ всё ещё не оплачен, <a href="#contacts">напишите в поддержку</a> и укажите номер заказа.</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section id="returns" aria-labelledby="returns-title">
+          <h2 id="returns-title">Отказ и возврат</h2>
+          <h3>При получении</h3>
+          <p>Вы можете отказаться от товара до того, как его примете. Сообщите об этом сотруднику пункта выдачи или курьеру Ozon.</p>
+          <h3>Если вы уже получили товар</h3>
+          <p><strong>Возврат товара надлежащего качества можно оформить в течение 7 дней после получения.</strong></p>
+          <ol class="buyers-steps">
+            <li>Откройте товар в <a href="account.html#orders">«Моих заказах»</a> и нажмите «Оформить возврат».</li>
+            <li>Дождитесь адреса возврата и инструкции от магазина на странице заказа. Товар надлежащего качества можно отправить через СДЭК на указанный адрес. Обратную доставку такого товара оплачивает покупатель.</li>
+            <li>После отправки подтвердите её на странице заказа. Когда магазин получит товар в СДЭК и проверит его, он оформит возврат денег в установленный срок.</li>
+          </ol>
+          <div class="buyers-note">
+            <h3>Если товар повреждён или пришёл с браком</h3>
+            <p><a href="#contacts">Свяжитесь с поддержкой</a> и укажите номер заказа. Если возможно, приложите фото повреждения. Магазин подскажет, как вернуть товар. Расходы на обратную доставку товара с недостатками несёт магазин.</p>
+          </div>
+        </section>
+
+        <section id="faq" aria-labelledby="faq-title">
+          <h2 id="faq-title">Частые вопросы</h2>
+          <div class="buyers-faq">
+            <details>
+              <summary>Где посмотреть заказ?</summary>
+              <p>Войдите в <a href="account.html#orders">личный кабинет</a> и выберите товар в разделе «Мои заказы». Там видны его статус и информация о доставке.</p>
+            </details>
+            <details>
+              <summary>Можно ли отменить заказ?</summary>
+              <p>Если заказ ещё не отправлен, откройте товар в «Моих заказах» и нажмите «Отменить заказ». От товара в пути можно отказаться при получении.</p>
+            </details>
+            <details>
+              <summary>Что делать, если товар повреждён?</summary>
+              <p>Если заметили повреждение при выдаче, сообщите об этом сотруднику ПВЗ или курьеру. Если уже получили товар, <a href="#contacts">напишите в поддержку</a> и, если возможно, приложите фото товара и упаковки.</p>
+            </details>
+            <details>
+              <summary>Что делать, если не пришёл чек?</summary>
+              <p>Проверьте почту, указанную при оформлении, и папку «Спам». Если чека там нет, <a href="#contacts">напишите в поддержку</a> и сообщите номер заказа.</p>
+            </details>
+          </div>
+        </section>
+
+        <section id="contacts" aria-labelledby="buyers-contacts-title">
+          <h2 id="buyers-contacts-title">Контакты и реквизиты</h2>
+          <div class="buyers-contact-grid">
+            <div class="buyers-contact-card">
+              <h3>Поддержка</h3>
+              <ul>
+                <li><a href="https://t.me/kirill_fdx">Telegram @kirill_fdx</a></li>
+                <li><a href="tel:+79108148822">+7 910 814-88-22</a></li>
+                <li><a href="mailto:eltondecor09@gmail.com">eltondecor09@gmail.com</a></li>
+              </ul>
+              <p>Круглосуточно</p>
+            </div>
+            <div class="buyers-contact-card">
+              <h3>ООО «ЭЛЬТОН»</h3>
+              <dl class="buyers-requisites">
+                <div><dt>ИНН</dt><dd>7604397930</dd></div>
+                <div><dt>КПП</dt><dd>760401001</dd></div>
+                <div><dt>ОГРН</dt><dd>1247600007126</dd></div>
+              </dl>
+              <p>Юридический адрес: 150001, Ярославская область, г. Ярославль, ул. 2-я Тарная, д. 2.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="footer">
+    <div class="footer-inner frame">
+      <div class="footer-main">
+        <section class="footer-column" aria-labelledby="footer-contacts-title">
+          <h2 id="footer-contacts-title">Контакты</h2>
+          <ul class="footer-contact-list">
+            <li><a class="footer-phone" href="tel:+79108148822">+7 910 814-88-22</a></li>
+            <li><a href="mailto:eltondecor09@gmail.com">eltondecor09@gmail.com</a></li>
+            <li>Круглосуточно</li>
+          </ul>
+        </section>
+        <nav class="footer-column" aria-label="Каталог">
+          <h2><a href="index.html#catalog">Каталог</a></h2>
+          <ul>
+            <li><a href="index.html#category-vases">Вазы</a></li>
+            <li><a href="index.html#category-flowers">Цветы</a></li>
+            <li><a href="index.html#category-arrangements">Композиции</a></li>
+            <li><a href="index.html#category-art">Картины</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-column" aria-label="Покупателям">
+          <h2><a href="buyers.html">Покупателям</a></h2>
+          <ul>
+            <li><a href="#delivery">Доставка и оплата</a></li>
+            <li><a href="#returns">Возврат</a></li>
+            <li><a href="#faq">Частые вопросы</a></li>
+            <li><a href="#contacts">Контакты</a></li>
+          </ul>
+        </nav>
+        <section class="footer-column" aria-label="О магазине">
+          <h2><a href="about.html">О магазине</a></h2>
+          <p class="footer-note"><a href="#contacts">Сотрудничество</a></p>
+        </section>
+      </div>
+      <div class="footer-social-row">
+        <ul class="footer-socials" aria-label="Социальные сети">
+          <li><a class="footer-social" href="https://t.me/kirill_fdx" aria-label="Поддержка в Telegram" title="Telegram"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></a></li>
+          <li><span class="footer-social" role="img" aria-label="VK" title="VK"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M13 18c-5.8 0-9-3.8-9.3-10h2.8c.2 4.8 2.3 6.8 4 7.2V8h2.7v4.1c1.7-.2 3.4-2 4-4.1H20c-.4 2.6-2.4 4.4-3.9 5.2 1.5.7 3.8 2.3 4.7 4.8h-3c-.7-2-2.2-3.4-4.6-3.7V18Z"/></svg></span></li>
+          <li><span class="footer-social" role="img" aria-label="TikTok" title="TikTok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3v12a4.5 4.5 0 1 1-4.5-4.5h.5M14 3c.4 3 2.3 5 5 5"/></svg></span></li>
+          <li><span class="footer-social" role="img" aria-label="YouTube" title="YouTube"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></span></li>
+          <li><span class="footer-social" role="img" aria-label="Instagram" title="Instagram"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="12" cy="12" r="3.5"/><circle cx="17" cy="7" r=".75" fill="currentColor" stroke="none"/></svg></span></li>
+        </ul>
+      </div>
+      <div class="footer-bottom">
+        <small class="footer-copyright">© 2026 ELTON &amp; DECOR</small>
+        <ul class="footer-legal" aria-label="Документы магазина">
+          <li><a href="privacy.html">Политика обработки персональных данных</a></li>
+          <li><a href="agreement.html">Пользовательское соглашение</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,1550 @@
+openapi: 3.1.0
+info:
+  title: ELTON & DECOR
+  version: 0.1.0
+paths:
+  /api/ozon/delivery/oauth/callback:
+    get:
+      operationId: completeOzonDeliveryOAuth
+      summary: Завершить авторизацию частного приложения Ozon Доставки
+      description: Одноразовый state создаётся оператором на сервере. Токены остаются на сервере.
+      parameters:
+        - name: state
+          in: query
+          required: true
+          schema: {type: string, pattern: '^[A-Za-z0-9_-]{43}$'}
+        - name: code
+          in: query
+          schema: {type: string, minLength: 1, maxLength: 2048}
+        - name: error
+          in: query
+          schema: {type: string, minLength: 1, maxLength: 128}
+      responses:
+        '303':
+          description: Авторизация завершена. Браузер перенаправляется в каталог.
+          headers:
+            Location:
+              schema: {type: string, const: /catalog}
+            Cache-Control:
+              schema: {type: string, const: no-store}
+            Referrer-Policy:
+              schema: {type: string, const: no-referrer}
+        '400': {description: Авторизация отклонена либо параметры отсутствуют или устарели}
+        '403': {description: Токен выдан для другого магазина либо не содержит права на Ozon Доставку}
+        '503': {description: OAuth не настроен либо сервис авторизации недоступен}
+  /api/customer/auth/session:
+    get:
+      summary: Получить профиль текущего покупателя
+      responses:
+        '200':
+          description: Профиль или null для гостя
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customer, oauth_providers]
+                properties:
+                  oauth_providers:
+                    type: array
+                    items: {type: string, enum: [yandex, vk]}
+                  customer:
+                    oneOf:
+                      - $ref: '#/components/schemas/CustomerProfile'
+                      - {type: 'null'}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/customer/checkout/pickup-points:
+    get:
+      summary: Получить действующие пункты выдачи Ozon рядом с центром карты
+      security: [{CustomerSession: []}]
+      description: Пункты отсортированы по расстоянию. Результат не учитывает состав заказа и срок доставки.
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema: {type: number, minimum: -85, maximum: 85}
+        - name: lon
+          in: query
+          required: true
+          schema: {type: number, minimum: -180, maximum: 180}
+        - name: radius_km
+          in: query
+          schema: {type: number, minimum: 0.5, maximum: 35, default: 10}
+      responses:
+        '200':
+          description: До 50 пунктов самовывоза с адресами и координатами
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [points]
+                properties:
+                  points:
+                    type: array
+                    maxItems: 50
+                    items: {$ref: '#/components/schemas/PickupPoint'}
+        '401': {description: Требуется сессия покупателя}
+        '422': {description: Некорректные координаты или радиус}
+        '503': {description: Список пунктов выдачи временно недоступен}
+  /api/customer/checkout/address-suggestions:
+    get:
+      summary: Найти варианты адреса для курьерской доставки
+      security: [{CustomerSession: []}]
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: {type: string, minLength: 3, maxLength: 160}
+      responses:
+        '200':
+          description: До пяти вариантов адреса
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suggestions]
+                properties:
+                  suggestions:
+                    type: array
+                    maxItems: 5
+                    items: {type: string}
+        '401': {description: Требуется сессия покупателя}
+        '422': {description: Некорректная поисковая строка}
+        '503': {description: Подсказки адресов временно недоступны}
+  /api/customer/checkout/pickup-estimates:
+    post:
+      summary: Получить расчётную дату выдачи выбранных товаров в ПВЗ Ozon
+      description: Для каталога даты рассчитываются по товарам отдельно. Для корзины дата относится ко всем выбранным товарам. Для расчёта используется контактный номер из профиля покупателя.
+      security: [{CustomerSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrigin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [mode, lines]
+              properties:
+                mode: {type: string, enum: [individual, order]}
+                pickup_point_id: {type: string, pattern: '^[1-9][0-9]{0,18}$', description: Если поле отсутствует, используется ПВЗ из профиля}
+                lines:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  description: Артикулы без повторов. В режиме individual до 12 товаров.
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [offer_id, quantity]
+                    properties:
+                      offer_id: {type: string, minLength: 1, maxLength: 255}
+                      quantity: {type: integer, minimum: 1, maximum: 1000}
+      responses:
+        '200':
+          description: Локальная календарная дата ПВЗ или причина отсутствия расчёта
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, delivery_date, items]
+                properties:
+                  status: {type: string, enum: [ok, phone_required, pickup_required, unavailable]}
+                  delivery_date: {type: [string, 'null'], format: date}
+                  items:
+                    type: array
+                    maxItems: 12
+                    items:
+                      type: object
+                      required: [offer_id, delivery_date]
+                      properties:
+                        offer_id: {type: string}
+                        delivery_date: {type: [string, 'null'], format: date}
+        '401': {description: Требуется сессия покупателя}
+        '403': {description: Запрос с другого источника}
+        '422': {$ref: '#/components/responses/CustomerInvalidRequest'}
+        '503': {description: Расчёт срока доставки временно недоступен}
+  /api/customer/profile/details:
+    put:
+      summary: Сохранить имя, контактный номер и пункт выдачи текущего покупателя
+      description: Оставьте контактный номер или адрес в запросе неуказанным, чтобы сохранить текущее значение.
+      security: [{CustomerSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrigin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              not: {required: [delivery_address, pickup_point_id]}
+              properties:
+                name: {type: string, minLength: 1, maxLength: 100}
+                contact_phone: {type: [string, 'null'], minLength: 10, maxLength: 32, description: Российский мобильный номер для расчёта доставки и подстановки в оформление. null удаляет номер.}
+                delivery_address: {type: [string, 'null'], maxLength: 300, description: Адрес из старого клиента. Заменяет сохранённый ПВЗ.}
+                pickup_point_id: {type: string, pattern: '^[1-9][0-9]{0,19}$', description: map_point_id выбранного ПВЗ Ozon}
+      responses:
+        '200':
+          description: Обновлённый профиль
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerProfile'}
+        '401': {description: Требуется сессия покупателя}
+        '403': {description: Запрос с другого источника}
+        '404': {description: Выбранный ПВЗ не найден или недоступен}
+        '422': {$ref: '#/components/responses/CustomerInvalidRequest'}
+        '429': {$ref: '#/components/responses/CustomerRateLimit'}
+        '503': {description: Сервис авторизации или список ПВЗ временно недоступен}
+  /api/customer/profile/photo:
+    put:
+      summary: Заменить фотографию текущего покупателя
+      security: [{CustomerSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrigin'
+      requestBody:
+        required: true
+        description: Файл размером до 5 МиБ. Изображение сохраняется как JPEG без метаданных.
+        content:
+          image/jpeg:
+            schema: {type: string, format: binary}
+          image/png:
+            schema: {type: string, format: binary}
+          image/webp:
+            schema: {type: string, format: binary}
+      responses:
+        '200':
+          description: Обновлённый профиль
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerProfile'}
+        '401': {description: Требуется сессия покупателя}
+        '403': {description: Запрос с другого источника}
+        '413': {description: Файл превышает 5 МиБ}
+        '415': {description: Неподдерживаемый тип файла}
+        '422': {description: Некорректное изображение, анимация или недопустимые размеры}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/customer/profile/photo/{version}:
+    get:
+      summary: Получить текущую фотографию владельца сессии
+      security: [{CustomerSession: []}]
+      parameters:
+        - name: version
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Фотография текущего покупателя
+          headers:
+            Cache-Control:
+              schema: {type: string, const: no-store}
+          content:
+            image/jpeg:
+              schema: {type: string, format: binary}
+        '401': {description: Требуется сессия покупателя}
+        '404': {description: Фотография или её версия недоступна}
+        '422': {description: Некорректный идентификатор версии}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/customer/auth/email/start:
+    post:
+      summary: Запросить код по почте для регистрации или входа
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrigin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mode, email, password]
+              additionalProperties: false
+              properties:
+                mode: {type: string, enum: [register, login]}
+                email: {type: string, format: email, minLength: 3, maxLength: 254}
+                name: {type: string, maxLength: 100}
+                password: {type: string, minLength: 1, maxLength: 128, writeOnly: true}
+              allOf:
+                - if:
+                    properties: {mode: {const: register}}
+                  then:
+                    required: [name]
+                    properties:
+                      name: {minLength: 1}
+                      password: {minLength: 12}
+      responses:
+        '202':
+          description: Код принят к отправке. Устанавливается cookie текущего подтверждения.
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CustomerCodeChallenge'}
+        '401': {$ref: '#/components/responses/CustomerVerificationFailed'}
+        '403': {$ref: '#/components/responses/CustomerWrongOrigin'}
+        '422': {$ref: '#/components/responses/CustomerInvalidRequest'}
+        '429': {$ref: '#/components/responses/CustomerRateLimit'}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/customer/auth/email/verify:
+    post:
+      summary: Проверить код из письма
+      description: Создаёт сессию покупателя при входе и при регистрации. Телефон проверяется при оформлении заказа.
+      security: [{CustomerRegistration: []}]
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrigin'
+      requestBody: {$ref: '#/components/requestBodies/CustomerVerifyCode'}
+      responses:
+        '200':
+          description: Почта подтверждена
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [phone_required]
+                properties:
+                  phone_required: {type: boolean, const: false}
+        '401': {$ref: '#/components/responses/CustomerVerificationFailed'}
+        '403': {$ref: '#/components/responses/CustomerWrongOrigin'}
+        '409': {$ref: '#/components/responses/CustomerAlreadyRegistered'}
+        '422': {$ref: '#/components/responses/CustomerInvalidRequest'}
+        '429': {$ref: '#/components/responses/CustomerRateLimit'}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/customer/auth/oauth/{provider}/start:
+    post:
+      summary: Начать вход через Яндекс ID или VK ID
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrigin'
+        - $ref: '#/components/parameters/CustomerOAuthProvider'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                return_to: {type: string, enum: [/account, /checkout], default: /account}
+      responses:
+        '200':
+          description: Адрес провайдера и cookie запроса OAuth
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [authorization_url]
+                properties:
+                  authorization_url: {type: string, format: uri}
+        '403': {$ref: '#/components/responses/CustomerWrongOrigin'}
+        '422': {$ref: '#/components/responses/CustomerInvalidRequest'}
+        '429': {$ref: '#/components/responses/CustomerRateLimit'}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/customer/auth/oauth/{provider}/callback:
+    get:
+      summary: Завершить вход или регистрацию у провайдера
+      security: [{CustomerOAuthAttempt: []}]
+      parameters:
+        - $ref: '#/components/parameters/CustomerOAuthProvider'
+        - {name: state, in: query, schema: {type: string}}
+        - {name: code, in: query, schema: {type: string}}
+        - {name: device_id, in: query, schema: {type: string}, description: Идентификатор устройства VK ID}
+        - {name: error, in: query, schema: {type: string}}
+      responses:
+        '303':
+          description: При успехе создаёт сессию и возвращает в кабинет или оформление. При ошибке возвращает на форму входа.
+          headers:
+            Location: {schema: {type: string}}
+            Set-Cookie: {schema: {type: string}}
+        '422': {$ref: '#/components/responses/CustomerInvalidRequest'}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/customer/checkout/phone/start:
+    post:
+      summary: Запросить СМС для телефона получателя при оформлении
+      security: [{CustomerSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrigin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phone]
+              properties:
+                phone: {type: string, minLength: 10, maxLength: 32, description: Российский мобильный номер}
+      responses:
+        '202': {$ref: '#/components/responses/CustomerCodeSent'}
+        '401': {$ref: '#/components/responses/CustomerVerificationFailed'}
+        '403': {$ref: '#/components/responses/CustomerWrongOrigin'}
+        '409': {description: Этот номер уже подтверждён для текущего покупателя}
+        '422': {$ref: '#/components/responses/CustomerInvalidRequest'}
+        '429': {$ref: '#/components/responses/CustomerRateLimit'}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/customer/checkout/phone/verify:
+    post:
+      summary: Проверить СМС и сохранить подтверждённый телефон покупателя
+      security: [{CustomerSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrigin'
+      requestBody: {$ref: '#/components/requestBodies/CustomerVerifyCode'}
+      responses:
+        '200':
+          description: Телефон подтверждён
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [customer]
+                properties:
+                  customer: {$ref: '#/components/schemas/CustomerProfile'}
+        '401': {$ref: '#/components/responses/CustomerVerificationFailed'}
+        '403': {$ref: '#/components/responses/CustomerWrongOrigin'}
+        '409': {$ref: '#/components/responses/CustomerAlreadyRegistered'}
+        '422': {$ref: '#/components/responses/CustomerInvalidRequest'}
+        '429': {$ref: '#/components/responses/CustomerRateLimit'}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/customer/auth/logout:
+    post:
+      summary: Завершить сессию покупателя
+      parameters:
+        - $ref: '#/components/parameters/CustomerOrigin'
+      responses:
+        '204':
+          description: Сессия завершена
+          headers:
+            Set-Cookie: {schema: {type: string}}
+        '403': {$ref: '#/components/responses/CustomerWrongOrigin'}
+        '503': {$ref: '#/components/responses/CustomerAuthUnavailable'}
+  /api/admin/auth/login:
+    post:
+      summary: Проверить email и пароль владельца и начать проверку ключа доступа
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: {type: string, minLength: 3, maxLength: 254}
+                password: {type: string, minLength: 1, maxLength: 1024}
+      responses:
+        '200':
+          description: Параметры WebAuthn и временная защищённая cookie
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebAuthnOptions'}
+        '401': {description: Неверные данные или ключ не зарегистрирован}
+        '403': {description: Неверный Origin}
+        '429': {description: Превышено число попыток}
+  /api/admin/auth/verify:
+    post:
+      summary: Проверить подтверждение WebAuthn и создать сессию
+      security: [{AdminPreauth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: true, description: Сериализованный AuthenticationCredential WebAuthn}
+      responses:
+        '200':
+          description: Сессия установлена, возвращён CSRF-токен. Сессия действует до 8 часов и истекает после 15 минут бездействия.
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSessionResponse'}
+        '401': {description: Подтверждение не удалось или время истекло}
+        '403': {description: Неверный Origin}
+        '429': {description: Превышено число попыток}
+  /api/admin/auth/session:
+    get:
+      summary: Проверить сессию и получить CSRF-токен
+      security: [{AdminSession: []}]
+      responses:
+        '200':
+          description: Действующая сессия
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminSessionResponse'}
+        '401': {description: Сессия отсутствует или истекла}
+  /api/admin/auth/logout:
+    post:
+      summary: Завершить сессию
+      security: [{AdminSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': {description: Сессия завершена}
+        '401': {description: Сессия отсутствует или истекла}
+        '403': {description: Неверный Origin или CSRF-токен}
+  /api/admin/auth/enrollment/options:
+    post:
+      summary: Использовать одноразовый код и начать регистрацию ключа
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token]
+              properties:
+                token: {type: string, minLength: 30, maxLength: 100}
+      responses:
+        '200':
+          description: Параметры регистрации WebAuthn и временная защищённая cookie
+          headers:
+            Set-Cookie: {schema: {type: string}}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/WebAuthnOptions'}
+        '401': {description: Код недействителен или истёк}
+        '403': {description: Неверный Origin}
+        '429': {description: Превышено число попыток}
+  /api/admin/auth/enrollment/verify:
+    post:
+      summary: Подтвердить регистрацию ключа доступа
+      security: [{AdminPreauth: []}]
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, additionalProperties: true, description: Сериализованный RegistrationCredential WebAuthn}
+      responses:
+        '200':
+          description: Ключ зарегистрирован
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [registered]
+                properties:
+                  registered: {type: boolean, const: true}
+        '401': {description: Подтверждение не удалось или время истекло}
+        '403': {description: Неверный Origin}
+        '429': {description: Превышено число попыток}
+  /health:
+    get:
+      summary: Проверить готовность API и базы данных
+      responses:
+        '200':
+          description: API подключается к PostgreSQL
+        '503':
+          description: База недоступна
+  /api/admin/overview:
+    get:
+      summary: Получить сводку продаж и данные за предыдущий период
+      description: Даты включительны, по Москве, от 1 января 2022 года до текущей даты, до 92 дней за запрос. Предыдущий период такой же длины. Null означает, что показатель не подтверждён источником. Денежные значения в копейках. Выручка Ozon относится к дате начисления.
+      security: [{AdminSession: []}]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Сводка, в том числе когда один из источников недоступен
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminOverview'}
+        '401': {description: Сессия отсутствует или истекла}
+        '422': {description: Недопустимый диапазон дат}
+        '503': {description: Доступ администратора не настроен}
+  /api/admin/ozon/product:
+    get:
+      summary: Получить данные товара Ozon по артикулу продавца или SKU
+      security: [{AdminSession: []}]
+      description: Передайте ровно один параметр, offer_id или sku.
+      parameters:
+        - name: offer_id
+          in: query
+          schema: {type: string, minLength: 1, maxLength: 255}
+        - name: sku
+          in: query
+          schema: {type: string, pattern: '^[0-9]{1,20}$'}
+      responses:
+        '200':
+          description: Данные для заполнения формы
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OzonProduct'}
+        '401':
+          description: Требуется доступ администратора
+        '404':
+          description: Артикул не найден
+        '422':
+          description: Некорректный или неоднозначный идентификатор
+        '502':
+          description: Ошибка при чтении данных Ozon
+        '503':
+          description: Доступ к Seller API не настроен
+  /api/admin/ozon/analytics:
+    get:
+      summary: Воронка и экономика Ozon за выбранный период
+      security: [{AdminSession: []}]
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Отчёт с доступными показателями Ozon
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OzonAnalyticsReport'}
+        '401': {description: Требуется доступ администратора}
+        '422': {description: Некорректный диапазон дат}
+        '503': {description: Доступ администратора не настроен}
+  /api/admin/ozon/returns:
+    get:
+      summary: Возвраты и отмены Ozon за выбранный период
+      security: [{AdminSession: []}]
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Операции по дате возврата или отмены Ozon в часовом поясе Москвы
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OzonReturnsReport'}
+        '401': {description: Требуется доступ администратора}
+        '422': {description: Некорректный диапазон дат}
+        '503': {description: Доступ администратора не настроен}
+  /api/admin/ozon/catalog:
+    get:
+      summary: Товары Ozon с текущими ценами, остатками и показателями за период
+      security: [{AdminSession: []}]
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Незаархивированные товары и доступные данные Ozon
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/OzonCatalogReport'}
+        '401': {description: Требуется доступ администратора}
+        '422': {description: Некорректный диапазон дат}
+        '503': {description: Доступ администратора не настроен}
+  /api/analytics/events:
+    post:
+      summary: Принять событие витрины после согласия на аналитику
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StorefrontAnalyticsEvent'}
+      responses:
+        '204': {description: Событие принято или уже было принято}
+        '403': {description: Запрос с другого источника}
+        '413': {description: Превышен допустимый размер запроса}
+        '422': {description: Некорректное событие или артикул}
+  /api/admin/site/funnel:
+    get:
+      summary: Воронка витрины по визитам, начавшимся за выбранный период
+      security: [{AdminSession: []}]
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+        - {name: offer_id, in: query, required: false, schema: {type: string, minLength: 1, maxLength: 255}}
+      responses:
+        '200':
+          description: Этапы воронки сайта и список товаров для фильтра
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SiteFunnelReport'}
+        '401': {description: Требуется доступ администратора}
+        '422': {description: Некорректный диапазон дат или артикул}
+        '503': {description: Доступ администратора не настроен}
+  /api/admin/site/product-stats:
+    get:
+      summary: Статистика товаров витрины по артикулам за выбранный период
+      security: [{AdminSession: []}]
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Активность по артикулам за период отчёта. Отсутствие артикула означает отсутствие событий.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SiteProductStatsReport'}
+        '401': {description: Требуется доступ администратора}
+        '422': {description: Некорректный диапазон дат}
+        '503': {description: Доступ администратора не настроен}
+  /api/admin/site/promotion-expenses:
+    get:
+      summary: Расходы на продвижение сайта, распределение по товарам и история записей
+      security: [{AdminSession: []}]
+      parameters:
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+        - {name: before_id, in: query, required: false, schema: {type: integer, minimum: 1}, description: Исключающая граница для следующей страницы истории}
+      responses:
+        '200':
+          description: Расходы за период по Москве и страница истории за все даты
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SitePromotionReport'}
+        '401': {description: Требуется доступ администратора}
+        '422': {description: Некорректный диапазон дат или граница истории}
+        '503': {description: Доступ администратора не настроен}
+    post:
+      summary: Записать расход на продвижение сайта текущей датой
+      security: [{AdminSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SitePromotionExpenseInput'}
+      responses:
+        '201':
+          description: Запись сохранена или была ранее сохранена с тем же ключом и данными
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SitePromotionExpense'}
+        '401': {description: Требуется доступ администратора}
+        '403': {description: Запрос отклонён}
+        '409': {description: С этим ключом уже сохранён расход с другими данными}
+        '422': {description: Некорректное описание, сумма или ключ записи}
+        '503': {description: Доступ администратора не настроен}
+  /api/admin/products:
+    post:
+      summary: Сохранить и опубликовать товар в магазине
+      security: [{AdminSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductInput'}
+      responses:
+        '201':
+          description: Товар сохранён в PostgreSQL
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CatalogProduct'}
+        '401':
+          description: Требуется доступ администратора
+        '404':
+          description: Артикул не найден в Ozon
+        '409':
+          description: Артикул уже опубликован
+        '422':
+          description: Некорректные данные карточки
+        '502':
+          description: Ошибка при чтении данных Ozon
+        '503':
+          description: Доступ к Seller API не настроен
+    patch:
+      summary: Обновить опубликованную карточку магазина
+      security: [{AdminSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/CsrfToken'
+        - name: offer_id
+          in: query
+          required: true
+          schema: {type: string, minLength: 1, maxLength: 255}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProductUpdate'}
+      responses:
+        '200':
+          description: Карточка обновлена в PostgreSQL
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CatalogProduct'}
+        '401':
+          description: Требуется доступ администратора
+        '404':
+          description: Товар не найден
+        '422':
+          description: Некорректная карточка, артикул или связь между товарами
+        '503':
+          description: База недоступна
+  /api/admin/media:
+    post:
+      summary: Загрузить фото или видео в хранилище магазина
+      security: [{AdminSession: []}]
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: {type: string, format: binary}
+      responses:
+        '201':
+          description: Файл сохранён
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [url, kind]
+                properties:
+                  url: {type: string}
+                  kind: {type: string, enum: [image, video]}
+        '401':
+          description: Требуется доступ администратора
+        '411':
+          description: Для загрузки файла требуется Content-Length
+        '413':
+          description: Файл слишком большой
+        '415':
+          description: Формат файла не поддерживается
+        '422':
+          description: Файл отсутствует
+  /yandex-products.yml:
+    get:
+      summary: Получить YML-фид опубликованного каталога для Яндекс Товаров
+      responses:
+        '200':
+          description: Товарный каталог YML в UTF-8
+          content:
+            application/xml:
+              schema: {type: string}
+        '503':
+          description: База недоступна
+    head:
+      summary: Проверить доступность товарного YML-фида
+      responses:
+        '200':
+          description: Фид доступен
+        '503':
+          description: База недоступна
+  /yandex-business.yml:
+    get:
+      summary: Получить YML-фид опубликованного каталога для профиля Яндекс Бизнеса
+      responses:
+        '200':
+          description: Товарный каталог YML в UTF-8
+          content:
+            application/xml:
+              schema: {type: string}
+        '503':
+          description: База недоступна
+    head:
+      summary: Проверить доступность YML-фида Яндекс Бизнеса
+      responses:
+        '200':
+          description: Фид доступен
+        '503':
+          description: База недоступна
+  /sitemap.xml:
+    get:
+      summary: Получить карту публичных страниц и опубликованных товаров
+      responses:
+        '200':
+          description: Канонические URL сайта в формате Sitemap XML
+          content:
+            application/xml:
+              schema: {type: string}
+        '503':
+          description: База недоступна
+    head:
+      summary: Проверить доступность карты публичных страниц
+      responses:
+        '200':
+          description: Карта сайта доступна
+        '503':
+          description: База недоступна
+  /api/search-product:
+    get:
+      summary: Получить данные публичной карточки для поисковой разметки
+      parameters:
+        - name: offer_id
+          in: query
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: JSON в Base64 с данными товара и статусом 200, 404 или 503
+          content:
+            text/plain:
+              schema: {type: string, format: byte}
+        '422':
+          description: Некорректный артикул
+  /api/products:
+    get:
+      summary: Получить опубликованные товары и последний подтверждённый остаток FBO
+      responses:
+        '200':
+          description: Каталог магазина
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/CatalogProduct'}
+        '503':
+          description: База недоступна
+  /api/products/{offer_id}/reviews:
+    get:
+      summary: Получить отзывы Ozon и Wildberries и общий рейтинг товара или его группы вариантов
+      parameters:
+        - name: offer_id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Отдельные списки отзывов Ozon и Wildberries с общим рейтингом товара.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ProductReviews'}
+        '404':
+          description: Товар не найден
+        '503':
+          description: База недоступна
+components:
+  parameters:
+    CustomerOAuthProvider:
+      name: provider
+      in: path
+      required: true
+      schema: {type: string, enum: [yandex, vk]}
+    CustomerOrigin:
+      name: Origin
+      in: header
+      required: true
+      schema: {type: string}
+      description: Должен совпадать с настроенным адресом витрины.
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      schema: {type: string}
+      description: Должен совпадать с настроенным адресом админки.
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: {type: string}
+      description: Токен текущей сессии из ответа session или verify.
+  securitySchemes:
+    AdminSession: {type: apiKey, in: cookie, name: __Host-elton-admin}
+    AdminPreauth: {type: apiKey, in: cookie, name: __Host-elton-preauth}
+    CustomerRegistration: {type: apiKey, in: cookie, name: __Host-elton-customer-pending}
+    CustomerSession: {type: apiKey, in: cookie, name: __Host-elton-customer}
+    CustomerOAuthAttempt: {type: apiKey, in: cookie, name: __Host-elton-customer-oauth}
+  requestBodies:
+    CustomerVerifyCode:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [challenge_id, code]
+            properties:
+              challenge_id: {type: string, pattern: '^[A-Za-z0-9_-]{43}$'}
+              code: {type: string, pattern: '^[0-9]{6}$', writeOnly: true}
+  responses:
+    CustomerCodeSent:
+      description: Код принят к отправке
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/CustomerCodeChallenge'}
+    CustomerVerificationFailed: {description: Неверные данные или подтверждение недействительно}
+    CustomerWrongOrigin: {description: Неверный Origin}
+    CustomerAlreadyRegistered: {description: Подтверждённый контакт уже используется}
+    CustomerInvalidRequest: {description: Данные запроса не прошли проверку}
+    CustomerRateLimit:
+      description: Превышен лимит запросов или ещё не истёк интервал повторной отправки
+      headers:
+        Retry-After: {schema: {type: integer, minimum: 1}}
+    CustomerAuthUnavailable: {description: Сервис входа или отправки кода недоступен}
+  schemas:
+    CustomerCodeChallenge:
+      type: object
+      required: [challenge_id, retry_after]
+      properties:
+        challenge_id: {type: string, pattern: '^[A-Za-z0-9_-]{43}$'}
+        retry_after: {type: integer, minimum: 1, description: Секунды до повторного запроса}
+    PickupPoint:
+      type: object
+      required: [id, address, latitude, longitude]
+      properties:
+        id: {type: string, pattern: '^[1-9][0-9]{0,19}$', description: map_point_id Ozon}
+        address: {type: string, minLength: 1, maxLength: 512}
+        latitude: {type: number, minimum: -90, maximum: 90}
+        longitude: {type: number, minimum: -180, maximum: 180}
+    CustomerProfile:
+      type: object
+      required: [name, email, phone, contact_phone, avatar_url, delivery_address, pickup_point]
+      properties:
+        name: {type: string}
+        email: {type: [string, 'null'], format: email}
+        phone: {type: [string, 'null'], pattern: '^\+79[0-9]{9}$', description: Подтверждённый мобильный номер}
+        contact_phone: {type: [string, 'null'], pattern: '^\+79[0-9]{9}$', description: Контактный номер для доставки. Может быть сохранён без подтверждения.}
+        avatar_url: {type: [string, 'null'], description: Относительный URL текущей фотографии или null}
+        delivery_address: {type: [string, 'null'], maxLength: 512}
+        pickup_point:
+          oneOf:
+            - $ref: '#/components/schemas/PickupPoint'
+            - {type: 'null'}
+    AdminOverview:
+      type: object
+      required: [from, to, site, ozon, leaders, recent_orders, profit_trend, locality]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        site: {$ref: '#/components/schemas/OverviewChannel'}
+        ozon: {$ref: '#/components/schemas/OverviewChannel'}
+        leaders:
+          type: array
+          items:
+            type: object
+            required: [offer_id, sku, title, units, revenue_kopecks, image_url]
+            properties:
+              offer_id: {type: string}
+              sku: {type: [string, 'null']}
+              title: {type: string}
+              units: {type: [integer, 'null']}
+              revenue_kopecks: {type: [integer, 'null']}
+              image_url: {type: [string, 'null']}
+        recent_orders:
+          type: array
+          items:
+            type: object
+            required: [id, channel, date, status, amount_kopecks]
+            properties:
+              id: {type: string}
+              channel: {type: string, enum: [site, ozon]}
+              date: {type: string, format: date-time}
+              status: {type: string}
+              amount_kopecks: {type: [integer, 'null']}
+        profit_trend:
+          type: array
+          items:
+            type: object
+            required: [from, to, site_kopecks, ozon_kopecks]
+            properties:
+              from: {type: string, format: date}
+              to: {type: string, format: date}
+              site_kopecks: {type: [integer, 'null']}
+              ozon_kopecks: {type: [integer, 'null']}
+        locality:
+          type: [array, 'null']
+          description: Доставленные товары FBO с известными кластерами маршрута, по кластеру назначения Ozon.
+          items:
+            type: object
+            required: [cluster, local, total]
+            properties:
+              cluster: {type: string, description: Название кластера назначения в Seller API}
+              local: {type: integer, minimum: 0}
+              total: {type: integer, minimum: 0}
+    OzonReturnsReport:
+      type: object
+      required: [status, rows]
+      properties:
+        status: {type: string, enum: [ok, not_configured, unavailable]}
+        rows:
+          type: array
+          items: {$ref: '#/components/schemas/OzonReturn'}
+    OzonReturn:
+      type: object
+      required: [id, kind, date, order_number, posting_number, product_name, sku, reason, quantity, amount_kopecks, status]
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [return, cancellation]}
+        date: {type: string, format: date}
+        order_number: {type: [string, 'null']}
+        posting_number: {type: [string, 'null']}
+        product_name: {type: [string, 'null']}
+        sku: {type: [string, 'null']}
+        reason: {type: [string, 'null']}
+        quantity: {type: [integer, 'null'], minimum: 1}
+        amount_kopecks:
+          type: [integer, 'null']
+          description: Стоимость единиц в возврате или отмене по данным Ozon в копейках, если цена передана в рублях
+        status: {type: [string, 'null'], description: Отображаемое название статуса Ozon}
+    OzonCatalogReport:
+      type: object
+      required: [status, snapshot_at, rows]
+      properties:
+        status: {type: string, enum: [ready, partial, not_configured, unavailable]}
+        snapshot_at:
+          type: [string, 'null']
+          format: date-time
+          description: Время получения текущих цен или остатков, если хотя бы одно из этих значений доступно
+        rows:
+          type: array
+          items: {$ref: '#/components/schemas/OzonCatalogRow'}
+    OzonCatalogRow:
+      type: object
+      required: [sku, offer_id, title, image_url, price_kopecks, stock_fbo, impressions, views, cart, ordered]
+      properties:
+        sku: {type: string}
+        offer_id: {type: string}
+        title: {type: string}
+        image_url: {type: [string, 'null']}
+        price_kopecks:
+          type: [integer, 'null']
+          minimum: 0
+          description: Текущая цена продавца Ozon в копейках, если она передана в рублях
+        stock_fbo:
+          type: [integer, 'null']
+          minimum: 0
+          description: Доступные единицы FBO за вычетом резерва
+        impressions: {type: [integer, 'null'], minimum: 0}
+        views: {type: [integer, 'null'], minimum: 0}
+        cart: {type: [integer, 'null'], minimum: 0}
+        ordered:
+          type: [integer, 'null']
+          minimum: 0
+          description: Число уникальных заказов с товаром за выбранный период
+    StorefrontAnalyticsEvent:
+      type: object
+      additionalProperties: false
+      required: [event_id, visit_id, kind]
+      properties:
+        event_id: {type: string, format: uuid}
+        visit_id: {type: string, format: uuid}
+        kind: {type: string, enum: [visit_started, product_impression, product_viewed, cart_added]}
+        offer_id:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 255
+          description: Обязателен для показа, просмотра и добавления товара, отсутствует для визита
+    SiteFunnelReport:
+      type: object
+      required: [products, stages]
+      properties:
+        products:
+          type: array
+          items:
+            type: object
+            required: [offer_id, title]
+            properties:
+              offer_id: {type: string}
+              title: {type: string}
+        stages:
+          type: array
+          items: {$ref: '#/components/schemas/SiteFunnelStage'}
+    SiteFunnelStage:
+      type: object
+      required: [key, count, visit_share, conversion]
+      properties:
+        key: {type: string, enum: [visits, impressions, views, cart, checkout, paid, received]}
+        count: {type: [integer, 'null'], minimum: 0}
+        visit_share:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 100
+          description: Процент от всех визитов периода
+        conversion:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 100
+          description: Доля от всех визитов, а для корзины выбранного товара — от визитов с просмотром его карточки
+    SiteProductStatsReport:
+      type: object
+      required: [rows]
+      properties:
+        rows:
+          type: array
+          items: {$ref: '#/components/schemas/SiteProductStats'}
+    SiteProductStats:
+      type: object
+      required: [offer_id, impressions, views, cart, orders]
+      properties:
+        offer_id: {type: string}
+        impressions: {type: integer, minimum: 0}
+        views: {type: integer, minimum: 0, description: Уникальные визиты с просмотром карточки товара}
+        cart: {type: integer, minimum: 0, description: Количество добавлений товара в корзину}
+        orders: {type: [integer, 'null'], minimum: 0, description: Количество заказов с товаром, null при отсутствии источника}
+    SitePromotionExpenseInput:
+      type: object
+      additionalProperties: false
+      required: [description, amount_kopecks, idempotency_key]
+      properties:
+        description: {type: string, minLength: 1, maxLength: 250}
+        amount_kopecks: {type: integer, minimum: 1, maximum: 9999999999}
+        idempotency_key: {type: string, format: uuid}
+    SitePromotionExpense:
+      type: object
+      required: [id, description, amount_kopecks, created_at]
+      properties:
+        id: {type: integer, minimum: 1}
+        description: {type: string}
+        amount_kopecks: {type: integer, minimum: 1, maximum: 9999999999}
+        created_at: {type: string, format: date-time}
+    SitePromotionReport:
+      type: object
+      required: [total_kopecks, products, history, next_before_id]
+      properties:
+        total_kopecks: {type: integer, minimum: 0, description: Сумма расходов за выбранный период}
+        products:
+          type: array
+          description: Текущие товары сайта. При остатке от деления лишняя копейка достаётся первым артикулам по возрастанию.
+          items:
+            type: object
+            required: [offer_id, title, images, promotion_kopecks]
+            properties:
+              offer_id: {type: string}
+              title: {type: string}
+              images: {type: array, items: {type: string}}
+              promotion_kopecks: {type: integer, minimum: 0}
+        history:
+          type: array
+          maxItems: 50
+          description: Записи от новых к старым по всем датам
+          items: {$ref: '#/components/schemas/SitePromotionExpense'}
+        next_before_id: {type: [integer, 'null'], minimum: 1}
+    OzonAnalyticsReport:
+      type: object
+      required: [from, to, status, current, previous, funnel, products, financial_breakdown]
+      properties:
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        status: {type: string, enum: [ready, partial, not_configured, unavailable]}
+        current: {$ref: '#/components/schemas/OzonAnalyticsTotals'}
+        previous: {$ref: '#/components/schemas/OzonAnalyticsTotals'}
+        funnel: {$ref: '#/components/schemas/OzonFunnelMetrics'}
+        financial_breakdown:
+          anyOf:
+            - $ref: '#/components/schemas/OzonFinancialBreakdown'
+            - type: 'null'
+        products:
+          type: array
+          items: {$ref: '#/components/schemas/OzonAnalyticsProduct'}
+    OzonAnalyticsTotals:
+      type: object
+      required: [revenue_kopecks, profit_kopecks, cost_kopecks]
+      properties:
+        revenue_kopecks: {type: [integer, 'null']}
+        profit_kopecks: {type: [integer, 'null'], description: Прибыль с учётом CPC, CPO и FBO.}
+        cost_kopecks: {type: [integer, 'null'], description: Расходы с учётом CPC, CPO и FBO.}
+    OzonFunnelMetrics:
+      type: object
+      required: [impressions, views, cart, ordered, delivered]
+      properties:
+        impressions: {type: [integer, 'null']}
+        views: {type: [integer, 'null']}
+        cart: {type: [integer, 'null']}
+        ordered: {type: [integer, 'null']}
+        delivered: {type: [integer, 'null']}
+    OzonAnalyticsProduct:
+      type: object
+      required: [sku, offer_id, title, image_url, current, previous, funnel, economics]
+      properties:
+        sku: {type: string}
+        offer_id: {type: [string, 'null']}
+        title: {type: string}
+        image_url: {type: [string, 'null']}
+        current: {$ref: '#/components/schemas/OzonAnalyticsTotals'}
+        previous: {$ref: '#/components/schemas/OzonAnalyticsTotals'}
+        funnel: {$ref: '#/components/schemas/OzonFunnelMetrics'}
+        economics: {$ref: '#/components/schemas/OzonProductEconomics'}
+    OzonProductEconomics:
+      type: object
+      required: [units, goods_cost_kopecks, commission_kopecks, logistics_kopecks, return_cost_kopecks, cpc_kopecks, cpo_kopecks, fbo_kopecks]
+      properties:
+        units: {type: [integer, 'null'], description: Проданные единицы до вычета возвратов.}
+        goods_cost_kopecks: {type: [integer, 'null']}
+        commission_kopecks: {type: [integer, 'null']}
+        logistics_kopecks: {type: [integer, 'null']}
+        return_cost_kopecks: {type: [integer, 'null']}
+        cpc_kopecks: {type: [integer, 'null'], description: Доля подтверждённых расходов CPC общей карточки Ozon.}
+        cpo_kopecks: {type: [integer, 'null'], description: Равная доля общих расходов CPO за период.}
+        fbo_kopecks: {type: [integer, 'null'], description: Равная доля общих расходов FBO за период.}
+    OverviewChannel:
+      type: object
+      required: [status, current, previous, fetched_at, financial_breakdown]
+      properties:
+        status: {type: string, enum: [ready, partial, not_configured, unavailable]}
+        current: {$ref: '#/components/schemas/OverviewMetrics'}
+        previous: {$ref: '#/components/schemas/OverviewMetrics'}
+        fetched_at: {type: [string, 'null'], format: date-time}
+        financial_breakdown:
+          anyOf:
+            - $ref: '#/components/schemas/OzonFinancialBreakdown'
+            - $ref: '#/components/schemas/OverviewFinancialBreakdown'
+            - type: 'null'
+    OverviewFinancialBreakdown:
+      type: object
+      description: Разбивка за выбранный период. Возвраты передаются со знаком начисления, расходы положительны при списании.
+      required: [returns_kopecks, goods_cost_kopecks, commission_kopecks, logistics_kopecks, acquiring_kopecks, promotion_kopecks, other_kopecks]
+      properties:
+        returns_kopecks: {type: integer}
+        goods_cost_kopecks: {type: [integer, 'null']}
+        commission_kopecks: {type: integer}
+        logistics_kopecks: {type: integer}
+        acquiring_kopecks: {type: [integer, 'null']}
+        promotion_kopecks: {type: [integer, 'null']}
+        other_kopecks: {type: [integer, 'null']}
+    OzonFinancialBreakdown:
+      allOf:
+        - $ref: '#/components/schemas/OverviewFinancialBreakdown'
+        - type: object
+          required: [cpc_kopecks, cpo_kopecks, fbo_kopecks]
+          properties:
+            cpc_kopecks: {type: [integer, 'null']}
+            cpo_kopecks: {type: [integer, 'null']}
+            fbo_kopecks: {type: [integer, 'null']}
+    OverviewMetrics:
+      type: object
+      required: [revenue_kopecks, profit_kopecks, cost_kopecks, orders, cancelled_orders, delivered_units, returned_units, average_delivery_days, late_delivery_percent, unprofitable_products, pending_returns]
+      properties:
+        revenue_kopecks: {type: [integer, 'null']}
+        profit_kopecks: {type: [integer, 'null']}
+        cost_kopecks: {type: [integer, 'null']}
+        orders: {type: [integer, 'null']}
+        cancelled_orders:
+          type: [integer, 'null']
+          description: Число полностью отменённых заказов, оформленных за период.
+        delivered_units: {type: [integer, 'null']}
+        returned_units: {type: [integer, 'null']}
+        average_delivery_days: {type: [number, 'null']}
+        late_delivery_percent: {type: [number, 'null']}
+        unprofitable_products: {type: [integer, 'null']}
+        pending_returns: {type: [integer, 'null']}
+    AdminSessionResponse:
+      type: object
+      required: [csrf_token]
+      properties:
+        csrf_token: {type: string}
+    WebAuthnOptions:
+      type: object
+      required: [publicKey]
+      properties:
+        publicKey: {type: object, additionalProperties: true}
+    MediaUrls:
+      type: array
+      maxItems: 20
+      items: {type: string, maxLength: 2048}
+    OzonProduct:
+      type: object
+      required: [offer_id, title, description, images, videos, stock_fbo]
+      properties:
+        offer_id: {type: string}
+        sku: {type: [string, 'null'], pattern: '^[0-9]{1,20}$', description: Числовой SKU товара Ozon}
+        title: {type: string}
+        description: {type: string}
+        images: {$ref: '#/components/schemas/MediaUrls'}
+        videos: {$ref: '#/components/schemas/MediaUrls'}
+        stock_fbo: {type: [integer, 'null'], minimum: 0}
+    ProductSpecifications:
+      type: object
+      additionalProperties: false
+      properties:
+        country: {type: [string, 'null'], maxLength: 120}
+        weight: {type: [integer, 'null'], minimum: 1, maximum: 2147483647}
+        units: {type: [integer, 'null'], minimum: 1, maximum: 2147483647}
+        warranty: {type: [string, 'null'], maxLength: 120}
+        production: {type: [string, 'null'], maxLength: 120}
+        placement: {type: [string, 'null'], maxLength: 120}
+        flower: {type: [string, 'null'], maxLength: 120}
+        plantType: {type: [string, 'null'], maxLength: 120}
+    ProductInput:
+      type: object
+      required: [offer_id, title, price_kopecks]
+      properties:
+        offer_id: {type: string, minLength: 1, maxLength: 255}
+        sku: {type: [string, 'null'], pattern: '^[0-9]{1,20}$', description: Числовой SKU товара Ozon}
+        title: {type: string, minLength: 1, maxLength: 255}
+        price_kopecks: {type: integer, minimum: 1, maximum: 9999999999}
+        old_price_kopecks:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 9999999999
+          description: Цена до скидки в копейках, если указана. Должна быть не ниже цены сайта.
+        volume_ml:
+          type: [integer, 'null']
+          minimum: 10
+          maximum: 100000
+          multipleOf: 10
+          description: Объём товара в миллилитрах
+        specifications:
+          $ref: '#/components/schemas/ProductSpecifications'
+        description: {type: string, maxLength: 20000, default: ''}
+        category: {type: string, maxLength: 120, default: ''}
+        color: {type: string, maxLength: 120, default: ''}
+        size: {type: string, maxLength: 120, default: ''}
+        material: {type: string, maxLength: 120, default: ''}
+        cover_image:
+          type: [string, 'null']
+          maxLength: 2048
+          description: Отдельное изображение для каталога. Без него используется первое фото товара. При обновлении пропуск поля сохраняет обложку, null сбрасывает её.
+        images: {$ref: '#/components/schemas/MediaUrls'}
+        videos: {$ref: '#/components/schemas/MediaUrls'}
+        bundle:
+          anyOf:
+            - $ref: '#/components/schemas/ProductBundle'
+            - type: 'null'
+          description: Дополнительный товар. При обновлении пропуск поля сохраняет текущий комплект, null удаляет его.
+        content_blocks:
+          type: array
+          maxItems: 9
+          items: {$ref: '#/components/schemas/ProductContentBlock'}
+          description: До восьми обычных блоков и один блок комплекта по порядку отображения. При обновлении пропуск поля сохраняет блоки, пустой массив удаляет их.
+    ProductContentBlock:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        kind:
+          type: string
+          enum: [materials, instructions, bundle, gallery]
+          default: materials
+          description: Тип блока. В списке может быть один блок bundle. Товар и фотографии комплекта задаются полем bundle у товара.
+        title: {type: string, minLength: 1, maxLength: 150}
+        description: {type: string, maxLength: 5000, default: ''}
+        images:
+          $ref: '#/components/schemas/MediaUrls'
+          maxItems: 8
+    ProductBundle:
+      type: object
+      additionalProperties: false
+      required: [offer_id]
+      properties:
+        offer_id: {type: string, minLength: 1, maxLength: 255}
+        images:
+          $ref: '#/components/schemas/MediaUrls'
+          maxItems: 6
+    ProductUpdate:
+      allOf:
+        - $ref: '#/components/schemas/ProductInput'
+        - type: object
+          properties:
+            link_variant_offer_id:
+              type: [string, 'null']
+              minLength: 1
+              maxLength: 255
+              description: Объединить товар или всю его группу с текущей группой в той же категории. Данные каждой карточки редактируются отдельно.
+            unlink_variant_offer_id:
+              type: [string, 'null']
+              minLength: 1
+              maxLength: 255
+              description: Отделить любой товар из группы редактируемого товара. Допускается только одно изменение группы в запросе.
+    CatalogProduct:
+      allOf:
+        - $ref: '#/components/schemas/ProductInput'
+        - type: object
+          required: [stock_fbo, stock_checked_at, in_stock]
+          properties:
+            stock_fbo: {type: [integer, 'null'], minimum: 0}
+            stock_checked_at: {type: [string, 'null'], format: date-time}
+            in_stock: {type: boolean}
+            rating:
+              type: number
+              minimum: 0
+              maximum: 5
+              default: 0
+              description: Средняя оценка из сохранённых отзывов Ozon с видимыми оценками и отзывов Wildberries с 3–5 звёздами. Если оценок нет, возвращается 0.
+            review_count: {type: integer, minimum: 0, default: 0}
+            variant_root_offer_id:
+              type: [string, 'null']
+              description: Технический артикул для связи внутри группы. У карточки, к которой привязана группа, и у отдельных товаров равен null. Все товары группы равноправны в каталоге.
+    ProductReviews:
+      type: object
+      additionalProperties: false
+      required: [rating, review_count, distribution, reviews]
+      properties:
+        rating: {type: [number, 'null'], minimum: 1, maximum: 5}
+        review_count: {type: integer, minimum: 0}
+        distribution:
+          type: [array, 'null']
+          minItems: 5
+          maxItems: 5
+          items: {type: integer, minimum: 0}
+          description: Общее число доступных оценок от 5 до 1 звезды.
+        reviews:
+          type: array
+          description: Отзывы Ozon.
+          items: {$ref: '#/components/schemas/ProductReview'}
+        wildberries_reviews:
+          type: array
+          description: Отзывы Wildberries с оценкой 3–5 звёзд по тем же товарам.
+          items: {$ref: '#/components/schemas/WildberriesReview'}
+    WildberriesReview:
+      type: object
+      required: [review, product_url]
+      properties:
+        review: {$ref: '#/components/schemas/ProductReview'}
+        product_url: {type: string, format: uri}
+        video:
+          anyOf:
+            - $ref: '#/components/schemas/WildberriesReviewVideo'
+            - type: 'null'
+    WildberriesReviewVideo:
+      type: object
+      required: [source_url]
+      properties:
+        source_url: {type: string, format: uri}
+        thumbnail_url: {type: [string, 'null'], format: uri}
+    ProductReview:
+      type: object
+      additionalProperties: false
+      required: [id, rating, published_at, text, photos]
+      properties:
+        id: {type: string, minLength: 1}
+        author_name:
+          type: [string, 'null']
+          minLength: 1
+          maxLength: 120
+          description: Публичное имя автора в отзыве Ozon, если площадка его показывает.
+        rating:
+          type: [integer, 'null']
+          minimum: 1
+          maximum: 5
+          description: Исходная оценка. Если Ozon скрывает её у устаревшего отзыва, возвращается null.
+        published_at: {type: [string, 'null'], format: date-time}
+        text: {type: string}
+        photos:
+          type: array
+          items: {type: string, maxLength: 2048}
+          description: HTTPS-ссылки на фотографии из отзыва.
+        videos:
+          type: array
+          maxItems: 20
+          description: Превью и публичная ссылка на видео в галерее исходного отзыва Ozon.
+          items: {$ref: '#/components/schemas/ProductReviewVideo'}
+    ProductReviewVideo:
+      type: object
+      additionalProperties: false
+      required: [thumbnail_url, source_url]
+      properties:
+        thumbnail_url: {type: string, format: uri, maxLength: 2048}
+        source_url: {type: string, format: uri, maxLength: 2048}

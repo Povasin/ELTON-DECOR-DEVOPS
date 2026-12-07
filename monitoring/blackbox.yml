@@ -1,0 +1,14 @@
+modules:
+  elton_http_health:
+    prober: http
+    timeout: 3s
+    http:
+      valid_status_codes: [200]
+      follow_redirects: false
+
+  elton_storefront_http:
+    prober: http
+    timeout: 8s
+    http:
+      valid_status_codes: [200]
+      follow_redirects: false

@@ -1,0 +1,98 @@
+name: elton-decor-demo
+
+services:
+  db:
+    image: postgres:17
+    environment: &demo_database
+      POSTGRES_DB: elton_demo
+      POSTGRES_USER: elton_demo
+      POSTGRES_PASSWORD: ${DEMO_POSTGRES_PASSWORD:?set in .env.demo.example}
+    volumes:
+      - demo_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "elton_demo", "-d", "elton_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *demo_database
+      POSTGRES_HOST: db
+      STOCK_REFRESH_SECONDS: "0"
+    ports:
+      - "127.0.0.1:${DEMO_API_PORT:-18180}:8000"
+    volumes:
+      - type: bind
+        source: ./scripts/seed-demo-catalog.py
+        target: /app/apps/api/seed-demo-catalog.py
+        read_only: true
+        bind:
+          create_host_path: false
+    command:
+      - sh
+      - -ec
+      - |
+        alembic upgrade head
+        python seed-demo-catalog.py
+        exec uvicorn src.main:app --host 0.0.0.0 --port 8000
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.30.0
+    command: ["--config.file=/config/blackbox.yml"]
+    volumes:
+      - ./monitoring/blackbox.yml:/config/blackbox.yml:ro
+
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.13.6-distroless
+    depends_on:
+      api:
+        condition: service_healthy
+      blackbox:
+        condition: service_started
+    ports:
+      - "127.0.0.1:${DEMO_PROMETHEUS_PORT:-19090}:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - demo_prometheus_data:/prometheus
+    healthcheck:
+      test: ["CMD", "/bin/promtool", "check", "ready", "--url=http://127.0.0.1:9090"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_BASIC_ENABLED: "false"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    ports:
+      - "127.0.0.1:${DEMO_GRAFANA_PORT:-13000}:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+
+volumes:
+  demo_postgres_data:
+  demo_prometheus_data:

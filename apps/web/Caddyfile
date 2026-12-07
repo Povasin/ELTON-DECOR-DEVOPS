@@ -1,0 +1,282 @@
+{
+	admin off
+}
+
+(storefront) {
+	root * /srv
+	encode zstd gzip
+
+	@customer_auth path /api/customer/auth/* /api/customer/checkout/phone/* /api/customer/profile/details
+	handle @customer_auth {
+		request_body {
+			max_size 8KB
+		}
+		reverse_proxy api:8000 {
+			header_up X-Real-IP {remote_host}
+			header_down Cache-Control no-store
+		}
+	}
+
+	@customer_photo path /api/customer/profile/photo /api/customer/profile/photo/*
+	handle @customer_photo {
+		request_body {
+			max_size 5242880
+		}
+		reverse_proxy api:8000 {
+			header_down Cache-Control no-store
+		}
+	}
+	@pickup_estimates {
+		path /api/customer/checkout/pickup-estimates
+		method POST
+	}
+	handle @pickup_estimates {
+		request_body {
+			max_size 128KB
+		}
+		reverse_proxy api:8000 {
+			header_down Cache-Control no-store
+		}
+	}
+
+	@customer_delivery_lookup {
+		path /api/customer/checkout/pickup-points /api/customer/checkout/address-suggestions
+		method GET
+	}
+	handle @customer_delivery_lookup {
+		reverse_proxy api:8000 {
+			header_down Cache-Control no-store
+		}
+	}
+
+	@customer_pages path /login /login/ /register /register/ /account /account/* /checkout /checkout/ /cart /cart/
+	handle @customer_pages {
+		header {
+			Cache-Control no-store
+			X-Robots-Tag noindex
+			X-Frame-Options DENY
+		}
+		rewrite * /index.html
+		file_server
+	}
+
+	@storefront_analytics {
+		path /api/analytics/events
+		method POST
+	}
+	handle @storefront_analytics {
+		request_body {
+			max_size 8KB
+		}
+		reverse_proxy api:8000 {
+			header_up X-Forwarded-Proto {http.request.scheme}
+		}
+	}
+
+	handle /api/search-product {
+		header X-Robots-Tag noindex
+		reverse_proxy api:8000
+	}
+
+	@search_product path /product /product/*
+	handle @search_product {
+		rewrite * /search-pages/product/index.html
+		templates
+		file_server
+	}
+
+	@search_vases {
+		path /catalog /catalog/
+		query category=vases
+	}
+	handle @search_vases {
+		rewrite * /search-pages/catalog/vases/index.html
+		file_server
+	}
+
+	@search_flowers {
+		path /catalog /catalog/
+		query category=flowers
+	}
+	handle @search_flowers {
+		rewrite * /search-pages/catalog/flowers/index.html
+		file_server
+	}
+
+	@search_arrangements {
+		path /catalog /catalog/
+		query category=arrangements
+	}
+	handle @search_arrangements {
+		rewrite * /search-pages/catalog/arrangements/index.html
+		file_server
+	}
+
+	@search_art {
+		path /catalog /catalog/
+		query category=art
+	}
+	handle @search_art {
+		rewrite * /search-pages/catalog/art/index.html
+		file_server
+	}
+
+	handle / {
+		rewrite * /search-pages/index.html
+		file_server
+	}
+
+	@search_page path_regexp search_page ^(/(catalog|about|buyers(/(delivery|payment|returns|faq|contacts))?|privacy|agreement|offer))/?$
+	handle @search_page {
+		rewrite * /search-pages{re.search_page.1}/index.html
+		file_server
+	}
+
+	@search_policy path_regexp search_policy ^(/(privacy|agreement))/.*$
+	handle @search_policy {
+		rewrite * /search-pages{re.search_policy.1}/index.html
+		file_server
+	}
+
+	@storefront path /index.html /buyers/* /about.html /buyers.html /privacy.html /agreement.html /info/about.html /info/buyers.html /info/privacy.html /info/agreement.html
+	handle @storefront {
+		header X-Robots-Tag "noindex, follow"
+		rewrite * /index.html
+		file_server
+	}
+
+	@static path /assets/* /robots.txt /yandex_5c22ab9169545a40.html /yandex_4063a8a7568f6aad.html
+	handle @static {
+		file_server
+	}
+
+	handle_errors 404 {
+		@missing_product path /product /product/*
+		handle @missing_product {
+			rewrite * /search-pages/product-not-found/index.html
+			file_server
+		}
+	}
+	handle_errors 503 {
+		@unavailable_product path /product /product/*
+		handle @unavailable_product {
+			rewrite * /search-pages/product-unavailable/index.html
+			file_server
+		}
+	}
+}
+
+{$SITE_ADDRESS:http://localhost} {
+	@ozon_delivery_callback path /api/ozon/delivery/oauth/callback
+	log_skip @ozon_delivery_callback
+	handle @ozon_delivery_callback {
+		reverse_proxy api:8000 {
+			header_down Cache-Control no-store
+			header_down Referrer-Policy no-referrer
+		}
+	}
+
+	@public_api path /api/products /api/products/*/reviews /media/* /health /sitemap.xml /yandex-products.yml /yandex-business.yml
+	handle @public_api {
+		reverse_proxy api:8000
+	}
+
+	import storefront
+
+	handle {
+		respond 404
+	}
+}
+
+(admin_media_redirect) {
+	redir {$PUBLIC_MEDIA_ORIGIN:https://elton-decor.ru}{uri} 307
+}
+
+(admin_media_local_proxy) {
+	reverse_proxy api:8000 {
+		header_down -Cache-Control
+		header_down -X-Content-Type-Options
+	}
+}
+
+(admin_grafana) {
+	handle /admin/grafana {
+		header Cache-Control "no-store"
+		@configured expression `{env.GRAFANA_DASHBOARD_URL}.startsWith("https://")`
+		redir @configured {env.GRAFANA_DASHBOARD_URL} 302
+		respond "Дашборд Grafana ещё не настроен." 503
+	}
+}
+
+# Separate origin keeps the Grafana session out of the store administration origin.
+{$GRAFANA_ADDRESS:http://grafana.localhost} {
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "DENY"
+		Strict-Transport-Security "max-age=31536000"
+	}
+	respond /metrics 404
+	reverse_proxy grafana:3000
+}
+
+# Dedicated administrative origin. API authorization is enforced by FastAPI.
+{$ADMIN_ADDRESS:admin.localhost} {
+	import admin_grafana
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		X-Frame-Options "DENY"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' https:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+		Cache-Control "no-store"
+	}
+	handle / {
+		redir {$PUBLIC_STOREFRONT_ORIGIN:https://elton-decor.ru}/ 302
+	}
+	@admin_api path /api/admin/* /api/products /health
+	handle @admin_api {
+		reverse_proxy api:8000 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+	handle /media/* {
+		import {$ADMIN_MEDIA_HANDLER:admin_media_redirect}
+	}
+	@admin path /admin /admin/*
+	handle @admin {
+		root * /srv
+		rewrite * /index.html
+		file_server
+	}
+	handle /assets/* {
+		root * /srv
+		file_server
+	}
+	handle {
+		respond 404
+	}
+}
+# Compose publishes this listener on host loopback for SSH forwarding.
+http://:8080 {
+	import admin_grafana
+	@admin_api path /api/admin/* /api/products /media/* /health
+	handle @admin_api {
+		reverse_proxy api:8000 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	@admin path /admin /admin/*
+	handle @admin {
+		rewrite * /index.html
+		file_server
+	}
+
+	import storefront
+
+	handle {
+		respond 404
+	}
+}
