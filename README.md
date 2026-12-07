@@ -2,7 +2,7 @@
 
 Основной продукт — интернет-магазин декора ELTON & DECOR. В учебной копии показан DevOps-процесс для REST API каталога. [Рабочая витрина ELTON & DECOR](https://elton-decor.ru/).
 
-[Отчёт и доказательства для защиты DevOps](REPORT.md) · [GitHub Actions](https://github.com/Povasin/ELTON-DECOR-DEVOPS/actions) · [Docker-образ](https://github.com/Povasin/ELTON-DECOR-DEVOPS/releases/tag/v0.10.0).
+[Отчёт и доказательства для защиты DevOps](REPORT.md) · [GitHub Actions](https://github.com/Povasin/ELTON-DECOR-DEVOPS/actions) · [Docker-образ](https://github.com/Povasin/ELTON-DECOR-DEVOPS/releases/tag/v0.10.0) · [Скриншоты и доказательства](evidence/README.md).
 
 ## Учебный запуск REST API
 

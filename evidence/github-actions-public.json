@@ -1,0 +1,178 @@
+[
+  {
+    "id": 47797994285,
+    "url": "https://github.com/Povasin/ELTON-DECOR-DEVOPS/actions/runs/47797994285",
+    "conclusion": "success",
+    "head_sha": "36358c0b5210c2dd2267fd56956352920ffccb0d",
+    "event": "push",
+    "jobs": [
+      {
+        "name": "Catalog checks",
+        "conclusion": "success",
+        "url": "https://github.com/Povasin/ELTON-DECOR-DEVOPS/actions/runs/47797994285/job/146556516578",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Initialize containers",
+            "conclusion": "success"
+          },
+          {
+            "name": "Check out repository",
+            "conclusion": "success"
+          },
+          {
+            "name": "Set up Node.js",
+            "conclusion": "success"
+          },
+          {
+            "name": "Set up uv and Python",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install locked dependencies",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lint frontend and Python, type-check TypeScript",
+            "conclusion": "success"
+          },
+          {
+            "name": "Frontend component tests",
+            "conclusion": "success"
+          },
+          {
+            "name": "API and PostgreSQL integration tests",
+            "conclusion": "success"
+          },
+          {
+            "name": "Build frontend",
+            "conclusion": "success"
+          },
+          {
+            "name": "Browser end-to-end tests",
+            "conclusion": "success"
+          },
+          {
+            "name": "Audit dependencies",
+            "conclusion": "success"
+          },
+          {
+            "name": "Save test reports",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Set up uv and Python",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Set up Node.js",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Check out repository",
+            "conclusion": "success"
+          },
+          {
+            "name": "Stop containers",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 47798070088,
+    "url": "https://github.com/Povasin/ELTON-DECOR-DEVOPS/actions/runs/47798070088",
+    "conclusion": "failure",
+    "head_sha": "e808e32b213214c3958cd16767642eb9db4ceccf",
+    "event": "pull_request",
+    "jobs": [
+      {
+        "name": "Catalog checks",
+        "conclusion": "failure",
+        "url": "https://github.com/Povasin/ELTON-DECOR-DEVOPS/actions/runs/47798070088/job/146556774721",
+        "steps": [
+          {
+            "name": "Set up job",
+            "conclusion": "success"
+          },
+          {
+            "name": "Initialize containers",
+            "conclusion": "success"
+          },
+          {
+            "name": "Check out repository",
+            "conclusion": "success"
+          },
+          {
+            "name": "Set up Node.js",
+            "conclusion": "success"
+          },
+          {
+            "name": "Set up uv and Python",
+            "conclusion": "success"
+          },
+          {
+            "name": "Install locked dependencies",
+            "conclusion": "success"
+          },
+          {
+            "name": "Lint frontend and Python, type-check TypeScript",
+            "conclusion": "success"
+          },
+          {
+            "name": "Frontend component tests",
+            "conclusion": "failure"
+          },
+          {
+            "name": "API and PostgreSQL integration tests",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Build frontend",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Browser end-to-end tests",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Audit dependencies",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Save test reports",
+            "conclusion": "success"
+          },
+          {
+            "name": "Post Set up uv and Python",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Post Set up Node.js",
+            "conclusion": "skipped"
+          },
+          {
+            "name": "Post Check out repository",
+            "conclusion": "success"
+          },
+          {
+            "name": "Stop containers",
+            "conclusion": "success"
+          },
+          {
+            "name": "Complete job",
+            "conclusion": "success"
+          }
+        ]
+      }
+    ]
+  }
+]
